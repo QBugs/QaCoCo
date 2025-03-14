@@ -5,8 +5,12 @@ import pathlib
 import pandas as pd
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
+from qiskit import transpile
+from qiskit_aer import AerSimulator
 
 from .Command import *
+
+SEED: int = 0
 
 class Coverage(Command):
 
@@ -60,4 +64,21 @@ class Coverage(Command):
         self._log.debug(f"New circuit:\n{qc.draw()}")
 
         # Run circuit on the simulator
+        # Initialize simulator
+        simulator = AerSimulator(seed_simulator=SEED)
+
+        # Transpile the circuit for the backend (a quantum simulator or an actual device)
+        transpiled_circuit = transpile(qc, simulator, seed_transpiler=SEED)
+
+        # Run multiple shots at once
+        result = simulator.run(transpiled_circuit, shots=1000, seed_simulator=SEED).result()
+        self._log.debug(f"Result: {result}")
+
+        # Get measurement results, i.e., counts
+        counts = result.get_counts()
+        # Sort counts by qubit id, in case they are not sorted
+        counts = dict(sorted(counts.items()))
+        self._log.debug(f"Counts: {counts}")
+
+        # Compute coverage
         # TODO
