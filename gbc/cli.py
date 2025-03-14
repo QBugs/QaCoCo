@@ -34,8 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     instrument.set_arguments(subparsers)
 
     # Create the parser for the 'coverage' command
-    instrument: Coverage = Coverage()
-    instrument.set_arguments(subparsers)
+    coverage: Coverage = Coverage()
+    coverage.set_arguments(subparsers)
 
     # Load args
     args = parser.parse_args()
