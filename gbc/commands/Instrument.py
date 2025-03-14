@@ -12,10 +12,10 @@ class Instrument(Command):
         super().__init__('instrument')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
-      self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in QASM)')
-      self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
-      self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the instrumented quantum program will be written", required=True, type=pathlib.Path)
-      self.parser.set_defaults(action=self)
+        self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in QASM)')
+        self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the instrumented quantum program will be written", required=True, type=pathlib.Path)
+        self.parser.set_defaults(action=self)
 
     """
     Instruments the QASM code in the given input file and writes the instrumented

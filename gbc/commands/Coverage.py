@@ -3,6 +3,7 @@
 import argparse
 import pathlib
 import pandas as pd
+
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 
 from .Command import *
@@ -13,11 +14,11 @@ class Coverage(Command):
         super().__init__('coverage')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
-      self.parser = subparsers.add_parser('coverage', help="Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its initialization values")
-      self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
-      self.parser.add_argument('--initialization-values-file', '-p', action='store', help="Path to a file with the values to initialize the quantum program", required=True, type=pathlib.Path)
-      self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage valur will be written", required=True, type=pathlib.Path)
-      self.parser.set_defaults(action=self)
+        self.parser = subparsers.add_parser('coverage', help="Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its initialization values")
+        self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
+        self.parser.add_argument('--initialization-values-file', '-p', action='store', help="Path to a file with the values to initialize the quantum program", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage valur will be written", required=True, type=pathlib.Path)
+        self.parser.set_defaults(action=self)
 
     """
     Computes the Gate Branch Coverage (GBC) metric of a given (1) a quantum program
