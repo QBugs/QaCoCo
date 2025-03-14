@@ -127,7 +127,7 @@ one could run GBC as
 gbc coverage \
   --input-file example.qasm \
   --initialization-values-file example.csv \
-  --output-file example-instrumented.qasm
+  --output-file coverage.csv
 ```
 
 where the `example.csv` should have the following content:
