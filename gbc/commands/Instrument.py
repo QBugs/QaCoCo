@@ -2,14 +2,123 @@
 
 import argparse
 import pathlib
+
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
+from qiskit import QuantumCircuit
 
 from .Command import *
+
+class GateInstrumentation:
+
+    def __init__(self, name: str):
+        self._name  = name
+
+    @property
+    def name(self) -> str:
+        return(self._name)
+
+    @property
+    def index(self) -> int:
+        return(self.index)
+
+    """
+    :param qc: QuantumCircuit object to apply the instrumentation.
+    :return: None. The circuit is modified in place.
+    """
+    def apply(self, qc: QuantumCircuit) -> None:
+        raise Exception('Not implemented')
+
+    def __str__(self) -> str:
+        return(self._name)
+
+class CX(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-Not (cx)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CY(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-Y (cy)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CZ(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-Z (cz)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CH(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-H (ch)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CRZ(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-r-z (crz)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CRX(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-r-x (crx)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CRY(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-r-y (cry)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CP(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-p (cp)')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        # TODO
+        pass
+
+class CU(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('controlled-u (cu)')
+
+    def apply(self, qc: QuantumCircuit) -> QuantumCircuit:
+        # TODO
+        pass
 
 class Instrument(Command):
 
     def __init__(self):
         super().__init__('instrument')
+        self._gates_to_be_instrumented = [
+            CX(), CY(), CZ(), CH(), CRZ(), CRX(), CRY(), CP(), CU()
+        ]
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
         self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in QASM)')
@@ -32,9 +141,11 @@ class Instrument(Command):
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
         self._log.debug(f"Loaded circuit:\n{qc.draw()}")
 
-        mutated_qc = qc # TODO: instrument qc
-        self._log.debug(f"Mutated circuit:\n{mutated_qc.draw()}")
+        for gate_to_be_instrumented in self._gates_to_be_instrumented:
+            self._log.debug(f"Instrumenting {gate_to_be_instrumented} gate")
+            gate_to_be_instrumented.apply(qc)
+            self._log.debug(f"Instrumented circuit:\n{qc.draw()}")
 
         # Write the instrumented code to the provided output file
-        self._log.debug(f"Writting the mutated circuit to {output_file_path}")
-        dump(mutated_qc, output_file_path)
+        self._log.debug(f"Writting the instrumented circuit to {output_file_path}")
+        dump(qc, output_file_path)
