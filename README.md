@@ -1,5 +1,8 @@
 # Gate Branch Coverage (GBC)
 
+![Python Tests](https://github.com/miranska/quantum-centric-tests/actions/workflows/python-tests.yml/badge.svg)
+![Python Versions](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
+
 [Gate Branch Coverage (GBC), a new metric](https://dl.acm.org/doi/abs/10.1145/3663531.3664753) tailored for quantum programs to measure the coverage of controlled-type gates branches.
 
 If you use this tool for academic purposes, please cite it as:
