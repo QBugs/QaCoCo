@@ -47,6 +47,7 @@ in case you only want to cite the paper that proposed the GBC metric, please use
 - [Qiskit Aer](https://qiskit.github.io/qiskit-aer) v0.16.1
 - [NumPy](https://numpy.org) v2.2.3
 - [Pandas](https://pandas.pydata.org) v2.2.3
+- [pytest](https://docs.pytest.org) v8.3.5
 
 ### Get it
 
