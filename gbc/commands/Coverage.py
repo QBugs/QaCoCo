@@ -3,6 +3,7 @@
 import argparse
 import pathlib
 import pandas as pd
+import numpy as np
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit import transpile
@@ -11,6 +12,20 @@ from qiskit_aer import AerSimulator
 from .Command import *
 
 SEED: int = 0
+
+def normalize_statevector(statevector: list) -> np.ndarray:
+    """
+    Normalize a given statevector to ensure the total probability sums to 1.
+
+    :param statevector: List representing a non-normalized statevector.
+    :return: Normalized statevector as a NumPy array.
+    """
+    # Convert input to a NumPy array
+    psi = np.array(statevector)
+    # Calculate the norm of the statevector
+    norm = np.linalg.norm(psi)
+    # Normalize the statevector
+    return(psi / norm)
 
 class Coverage(Command):
 
@@ -48,7 +63,7 @@ class Coverage(Command):
         df = pd.read_csv(initialization_values_file)
         self._log.debug(f"Loaded initialization values:\n{df}")
         assert len(df.index) == 1
-        initialization_values = df.iloc[0].values.flatten().tolist()
+        initialization_values = normalize_statevector(df.iloc[0].values.flatten().tolist())
 
         # Create a empty temporary circuit
         init_qc = qc.copy_empty_like()
