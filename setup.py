@@ -5,8 +5,8 @@ import sys
 from setuptools import setup, find_packages
 
 # Check Python version
-if sys.version_info[0] != 3 and sys.version_info[1] != 13 and sys.version_info[2] != 1:
-    print('GBC requires Python 3.13.1!')
+if sys.version_info[0] != 3 and sys.version_info[1] < 9:
+    print('GBC requires Python >= v3.9.0!')
     sys.exit()
 
 dir = os.path.dirname(os.path.abspath(__file__))
@@ -23,7 +23,7 @@ with open('README.md') as f:
 setup(
     name='gbc',
     version=version["__version__"],
-    python_requires='==3.13.1',
+    python_requires='>=3.9.0',
     description='GBC, a new metric tailored for quantum programs to measure the coverage of controlled-type gates branches.',
     long_description=long_description,
     author='Daniel Fortunato, José Campos, Rui Abreu',
