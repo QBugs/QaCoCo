@@ -88,6 +88,34 @@ Commands:
     coverage            Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its initialization values
 ```
 
+### `instrument` command
+
+```
+usage: gbc instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE
+
+options:
+  -h, --help            show this help message and exit
+  --input-file, -i INPUT_FILE
+                        Path to a quantum program (written in QASM)
+  --output-file, -o OUTPUT_FILE
+                        Path to where the instrumented quantum program will be written
+```
+
+### `coverage` command
+
+```
+usage: gbc coverage [-h] --input-file INPUT_FILE --initialization-values-file INITIALIZATION_VALUES_FILE --output-file OUTPUT_FILE
+
+options:
+  -h, --help            show this help message and exit
+  --input-file, -i INPUT_FILE
+                        Path to a quantum program (written in QASM)
+  --initialization-values-file, -p INITIALIZATION_VALUES_FILE
+                        Path to a file with the values to initialize the quantum program
+  --output-file, -o OUTPUT_FILE
+                        Path to where the coverage valur will be written
+```
+
 ## Usage example
 
 ### Instrumentation example
