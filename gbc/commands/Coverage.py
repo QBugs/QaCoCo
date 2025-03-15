@@ -7,6 +7,8 @@ import numpy as np
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit import transpile
+from qiskit.circuit import CircuitInstruction
+from qiskit.circuit.library import Initialize
 from qiskit_aer import AerSimulator
 
 from .Command import *
@@ -65,14 +67,12 @@ class Coverage(Command):
         assert len(df.index) == 1
         initialization_values = normalize_statevector(df.iloc[0].values.flatten().tolist())
 
-        # Create a empty temporary circuit
-        init_qc = qc.copy_empty_like()
-
-        # Initialize the temporary circuit
-        init_qc.initialize(initialization_values, init_qc.qubits)
-
-        # Concatenate circuits
-        qc.data = init_qc.data + qc.data
+        # Prepend an `initialize` instruction
+        qc.data = [CircuitInstruction(
+                    operation=Initialize(initialization_values),
+                    qubits=qc.qubits,
+                    clbits=qc.clbits,
+                   )] + qc.data
 
         # Measure all qubits
         qc.measure_all()
