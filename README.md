@@ -1,7 +1,7 @@
 # Gate Branch Coverage (GBC)
 
 ![Python Tests](https://github.com/miranska/quantum-centric-tests/actions/workflows/python-tests.yml/badge.svg)
-![Python Versions](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
+![Python Versions](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
 
 [Gate Branch Coverage (GBC), a new metric](https://dl.acm.org/doi/abs/10.1145/3663531.3664753) tailored for quantum programs to measure the coverage of controlled-type gates branches.
 
@@ -42,7 +42,7 @@ in case you only want to cite the paper that proposed the GBC metric, please use
 
 ### Requirements
 
-- [Python](https://www.python.org/) >= v3.9.0 and [`pip`](https://pypi.org/project/pip)
+- [Python](https://www.python.org/) >= v3.10.0 and [`pip`](https://pypi.org/project/pip)
 - [Qiskit](https://www.ibm.com/quantum/qiskit) v1.3.2
 - [Qiskit Aer](https://qiskit.github.io/qiskit-aer) v0.16.1
 - [NumPy](https://numpy.org) v2.2.3
