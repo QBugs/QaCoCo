@@ -113,7 +113,7 @@ options:
   --initialization-values-file, -p INITIALIZATION_VALUES_FILE
                         Path to a file with the values to initialize the quantum program
   --output-file, -o OUTPUT_FILE
-                        Path to where the coverage valur will be written
+                        Path to where the coverage value will be written
 ```
 
 ## Usage example
