@@ -116,8 +116,21 @@ class CP(GateInstrumentation):
         super().__init__('controlled-p (cp)')
 
     def apply(self, qc: QuantumCircuit) -> None:
-        # TODO
-        pass
+        for i, instruction in enumerate(list(qc.data)):
+            self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
+            if instruction.operation.name == "cp":
+                # Create new quantum register
+                qreg = QuantumRegister(1, 'qreg_for_cp_' + str(i))
+                qubit = Qubit(qreg, 0)
+                # Update Quantum register
+                qc.add_bits([qubit])
+                qc.add_register(qreg)
+                # Create new CX gate in temp circuit
+                new_gate = CXGate()
+                temp_circuit = qc.copy_empty_like()
+                temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
+                # Add gate to circuit
+                qc.data = qc.data[:i+1] + temp_circuit.data + qc.data[i+1:]
 
 class CU(GateInstrumentation):
 
