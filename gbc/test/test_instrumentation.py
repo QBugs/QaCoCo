@@ -6,7 +6,7 @@ import pytest
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 
-from ..commands import Instrument, CX, CP, CY
+from ..commands import Instrument, CX, CP, CY, CZ, CH
 
 TEST_SCRIPT_DIR: str = pathlib.Path(__file__).parent.resolve()
 
@@ -75,6 +75,52 @@ def test_cy_instrumentation():
         assert filecmp.cmp(
             tmp_file_path, # Current output
             os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-cy.qasm') # Expected ouput
+        ) == True
+    finally:
+        # Remove temporary file
+        os.remove(tmp_file_path)
+
+def test_cz_instrumentation():
+    # Create temporary file
+    tmp_file_path = tempfile.NamedTemporaryFile().name
+
+    try:
+        # Load program example
+        qc = load(filename=os.path.join(TEST_SCRIPT_DIR, 'input', 'example-to-be-instrumented-by-cz.qasm'), custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+
+        # Instrument it
+        CZ().apply(qc)
+
+        # Dump instrumented circuit
+        dump(qc, tmp_file_path)
+
+        # Assert the instrumented circuit
+        assert filecmp.cmp(
+            tmp_file_path, # Current output
+            os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-cz.qasm') # Expected ouput
+        ) == True
+    finally:
+        # Remove temporary file
+        os.remove(tmp_file_path)
+
+def test_ch_instrumentation():
+    # Create temporary file
+    tmp_file_path = tempfile.NamedTemporaryFile().name
+
+    try:
+        # Load program example
+        qc = load(filename=os.path.join(TEST_SCRIPT_DIR, 'input', 'example-to-be-instrumented-by-ch.qasm'), custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+
+        # Instrument it
+        CH().apply(qc)
+
+        # Dump instrumented circuit
+        dump(qc, tmp_file_path)
+
+        # Assert the instrumented circuit
+        assert filecmp.cmp(
+            tmp_file_path, # Current output
+            os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-ch.qasm') # Expected ouput
         ) == True
     finally:
         # Remove temporary file
