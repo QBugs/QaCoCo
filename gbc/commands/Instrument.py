@@ -40,6 +40,7 @@ class CX(GateInstrumentation):
         super().__init__('controlled-Not (cx)')
 
     def apply(self, qc: QuantumCircuit) -> None:
+        num_additions = 0
         for i, instruction in enumerate(list(qc.data)):
             self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
             if instruction.operation.name == "cx":
@@ -54,7 +55,8 @@ class CX(GateInstrumentation):
                 temp_circuit = qc.copy_empty_like()
                 temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
                 # Add gate to circuit
-                qc.data = qc.data[:i+1] + temp_circuit.data + qc.data[i+1:]
+                qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
+                num_additions += len(temp_circuit.data)
 
 class CY(GateInstrumentation):
 
@@ -116,6 +118,7 @@ class CP(GateInstrumentation):
         super().__init__('controlled-p (cp)')
 
     def apply(self, qc: QuantumCircuit) -> None:
+        num_additions = 0
         for i, instruction in enumerate(list(qc.data)):
             self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
             if instruction.operation.name == "cp":
@@ -130,7 +133,8 @@ class CP(GateInstrumentation):
                 temp_circuit = qc.copy_empty_like()
                 temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
                 # Add gate to circuit
-                qc.data = qc.data[:i+1] + temp_circuit.data + qc.data[i+1:]
+                qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
+                num_additions += len(temp_circuit.data)
 
 class CU(GateInstrumentation):
 
