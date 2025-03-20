@@ -64,7 +64,23 @@ class CY(GateInstrumentation):
         super().__init__('controlled-Y (cy)')
 
     def apply(self, qc: QuantumCircuit) -> None:
-        # TODO
+        num_additions = 0
+        for i, instruction in enumerate(list(qc.data)):
+            self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
+            if instruction.operation.name == "cy":
+                # Create new quantum register
+                qreg = QuantumRegister(1, 'qreg_for_cy_' + str(i))
+                qubit = Qubit(qreg, 0)
+                # Update Quantum register
+                qc.add_bits([qubit])
+                qc.add_register(qreg)
+                # Create new CX gate in temp circuit
+                new_gate = CXGate()
+                temp_circuit = qc.copy_empty_like()
+                temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
+                # Add gate to circuit
+                qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
+                num_additions += len(temp_circuit.data)
         pass
 
 class CZ(GateInstrumentation):
