@@ -6,7 +6,7 @@ import pytest
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 
-from ..commands import Instrument, CX, CP, CY, CZ, CH
+from ..commands import Instrument, CX, CP, CY, CZ, CH, CRX, CRY, CRZ
 
 TEST_SCRIPT_DIR: str = pathlib.Path(__file__).parent.resolve()
 
@@ -121,6 +121,75 @@ def test_ch_instrumentation():
         assert filecmp.cmp(
             tmp_file_path, # Current output
             os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-ch.qasm') # Expected ouput
+        ) == True
+    finally:
+        # Remove temporary file
+        os.remove(tmp_file_path)
+
+def test_crx_instrumentation():
+    # Create temporary file
+    tmp_file_path = tempfile.NamedTemporaryFile().name
+
+    try:
+        # Load program example
+        qc = load(filename=os.path.join(TEST_SCRIPT_DIR, 'input', 'example-to-be-instrumented-by-crx.qasm'), custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+
+        # Instrument it
+        CRX().apply(qc)
+
+        # Dump instrumented circuit
+        dump(qc, tmp_file_path)
+
+        # Assert the instrumented circuit
+        assert filecmp.cmp(
+            tmp_file_path, # Current output
+            os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-crx.qasm') # Expected ouput
+        ) == True
+    finally:
+        # Remove temporary file
+        os.remove(tmp_file_path)
+
+def test_cry_instrumentation():
+    # Create temporary file
+    tmp_file_path = tempfile.NamedTemporaryFile().name
+
+    try:
+        # Load program example
+        qc = load(filename=os.path.join(TEST_SCRIPT_DIR, 'input', 'example-to-be-instrumented-by-cry.qasm'), custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+
+        # Instrument it
+        CRY().apply(qc)
+
+        # Dump instrumented circuit
+        dump(qc, tmp_file_path)
+
+        # Assert the instrumented circuit
+        assert filecmp.cmp(
+            tmp_file_path, # Current output
+            os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-cry.qasm') # Expected ouput
+        ) == True
+    finally:
+        # Remove temporary file
+        os.remove(tmp_file_path)
+
+def test_crz_instrumentation():
+    # Create temporary file
+    tmp_file_path = tempfile.NamedTemporaryFile().name
+
+    try:
+        # Load program example
+        qc = load(filename=os.path.join(TEST_SCRIPT_DIR, 'input', 'example-to-be-instrumented-by-crz.qasm'), custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+
+        # Instrument it
+        CRZ().apply(qc)
+
+        # Dump instrumented circuit
+        dump(qc, tmp_file_path)
+
+        # Assert the instrumented circuit
+        assert filecmp.cmp(
+            tmp_file_path, # Current output
+            os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-crz.qasm') # Expected ouput
         ) == True
     finally:
         # Remove temporary file

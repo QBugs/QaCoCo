@@ -136,8 +136,23 @@ class CRZ(GateInstrumentation):
         super().__init__('controlled-r-z (crz)')
 
     def apply(self, qc: QuantumCircuit) -> None:
-        # TODO
-        pass
+        num_additions = 0
+        for i, instruction in enumerate(list(qc.data)):
+            self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
+            if instruction.operation.name == "crz":
+                # Create new quantum register
+                qreg = QuantumRegister(1, 'qreg_for_crz_' + str(i))
+                qubit = Qubit(qreg, 0)
+                # Update Quantum register
+                qc.add_bits([qubit])
+                qc.add_register(qreg)
+                # Create new CX gate in temp circuit
+                new_gate = CXGate()
+                temp_circuit = qc.copy_empty_like()
+                temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
+                # Add gate to circuit
+                qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
+                num_additions += len(temp_circuit.data)
 
 class CRX(GateInstrumentation):
 
@@ -145,8 +160,23 @@ class CRX(GateInstrumentation):
         super().__init__('controlled-r-x (crx)')
 
     def apply(self, qc: QuantumCircuit) -> None:
-        # TODO
-        pass
+        num_additions = 0
+        for i, instruction in enumerate(list(qc.data)):
+            self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
+            if instruction.operation.name == "crx":
+                # Create new quantum register
+                qreg = QuantumRegister(1, 'qreg_for_crx_' + str(i))
+                qubit = Qubit(qreg, 0)
+                # Update Quantum register
+                qc.add_bits([qubit])
+                qc.add_register(qreg)
+                # Create new CX gate in temp circuit
+                new_gate = CXGate()
+                temp_circuit = qc.copy_empty_like()
+                temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
+                # Add gate to circuit
+                qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
+                num_additions += len(temp_circuit.data)
 
 class CRY(GateInstrumentation):
 
@@ -154,8 +184,23 @@ class CRY(GateInstrumentation):
         super().__init__('controlled-r-y (cry)')
 
     def apply(self, qc: QuantumCircuit) -> None:
-        # TODO
-        pass
+        num_additions = 0
+        for i, instruction in enumerate(list(qc.data)):
+            self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
+            if instruction.operation.name == "cry":
+                # Create new quantum register
+                qreg = QuantumRegister(1, 'qreg_for_cry_' + str(i))
+                qubit = Qubit(qreg, 0)
+                # Update Quantum register
+                qc.add_bits([qubit])
+                qc.add_register(qreg)
+                # Create new CX gate in temp circuit
+                new_gate = CXGate()
+                temp_circuit = qc.copy_empty_like()
+                temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
+                # Add gate to circuit
+                qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
+                num_additions += len(temp_circuit.data)
 
 class CP(GateInstrumentation):
 
