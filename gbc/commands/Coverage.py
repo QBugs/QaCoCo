@@ -35,15 +35,15 @@ class Coverage(Command):
         super().__init__('coverage')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
-        self.parser = subparsers.add_parser('coverage', help="Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its initialization values")
+        self.parser = subparsers.add_parser('coverage', help="Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its input state vector, if any")
         self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
-        self.parser.add_argument('--initialization-values-file', '-p', action='store', help="Path to a file with the values to initialize the quantum program", required=True, type=pathlib.Path)
+        self.parser.add_argument('--input-statevector-file', '-p', action='store', help="Path to a file with the input state vector to initialize the quantum circuit (by default, the circuit is either initialized with a default input state vector, i.e., |00 ··· 0⟩, or any state vector defined within the circuit itself)", required=False, type=pathlib.Path)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
     """
     Computes the Gate Branch Coverage (GBC) metric of a given (1) a quantum program
-    (written in QASM) and (2) its initialization values. It then writes to the
+    (written in QASM) and (2) its initialization state vector. It then writes to the
     provided output file the computed metric value.
     """
     def __call__(self, args: argparse.Namespace):
@@ -51,32 +51,35 @@ class Coverage(Command):
 
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
-        initialization_values_file: str = args.initialization_values_file.as_posix()
+        input_statevector_file: str = None
+        if args.input_statevector_file is not None:
+            input_statevector_file: str = args.input_statevector_file.as_posix()
         output_file_path: str = args.output_file.as_posix()
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+        self._log.debug(f"Loaded circuit:\n{qc.draw()}")
 
         # Remove measures at the end of the circuit, if any
         qc.remove_final_measurements()
-        self._log.debug(f"Loaded circuit:\n{qc.draw()}")
 
-        # Load initialization values
-        df = pd.read_csv(initialization_values_file)
-        self._log.debug(f"Loaded initialization values:\n{df}")
-        assert len(df.index) == 1
-        initialization_values = normalize_statevector(df.iloc[0].values.flatten().tolist())
+        if input_statevector_file is not None:
+            # Load input state vector values
+            df = pd.read_csv(input_statevector_file)
+            self._log.debug(f"Loaded input state vector:\n{df}")
+            assert len(df.index) == 1
+            statevector = normalize_statevector(df.iloc[0].values.flatten().tolist())
 
-        # Prepend an `initialize` instruction
-        qc.data = [CircuitInstruction(
-                    operation=Initialize(initialization_values),
-                    qubits=qc.qubits,
-                    clbits=qc.clbits,
-                   )] + qc.data
+            # Prepend an `initialize` instruction
+            qc.data = [CircuitInstruction(
+                        operation=Initialize(statevector),
+                        qubits=qc.qubits,
+                        clbits=qc.clbits,
+                       )] + qc.data
 
         # Measure all qubits
         qc.measure_all()
-        self._log.debug(f"New circuit:\n{qc.draw()}")
+        self._log.debug(f"Circuit that is going to be executed:\n{qc.draw()}")
 
         # Run circuit on the simulator
         # Initialize simulator
