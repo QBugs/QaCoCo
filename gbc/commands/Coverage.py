@@ -43,7 +43,7 @@ class Coverage(Command):
 
     """
     Computes the Gate Branch Coverage (GBC) metric of a given (1) a quantum program
-    (written in QASM) and (2) its initialization state vector. It then writes to the
+    (written in QASM) and (2) its input state vector. It then writes to the
     provided output file the computed metric value.
     """
     def __call__(self, args: argparse.Namespace):
