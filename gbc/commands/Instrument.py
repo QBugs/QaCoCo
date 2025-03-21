@@ -33,17 +33,17 @@ class GateInstrumentation:
         for i, instruction in enumerate(list(qc.data)):
             self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
             if instruction.operation.name == self._name:
-                # Create new quantum register
+                # Create new a quantum register
                 qreg = QuantumRegister(1, 'qreg_for_' + self._name + '_' + str(i))
                 qubit = Qubit(qreg, 0)
-                # Update Quantum register
+                # Append the new quantum register to the quantum circuit under instrumentation
                 qc.add_bits([qubit])
                 qc.add_register(qreg)
-                # Create new CX gate in temp circuit
-                new_gate = CXGate()
+                # Create a temporary copy of the quantum circuit under instrumentation
                 temp_circuit = qc.copy_empty_like()
-                temp_circuit.append(new_gate, [instruction.qubits[0], qubit])
-                # Add gate to circuit
+                # Create and append a new CX gate in the temporary circuit
+                temp_circuit.append(CXGate(), [instruction.qubits[0], qubit])
+                # Inject the temporary circuit in the quantum circuit under instrumentation
                 qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
                 num_additions += len(temp_circuit.data)
 
