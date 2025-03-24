@@ -33,19 +33,23 @@ class GateInstrumentation:
         for i, instruction in enumerate(list(qc.data)):
             self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
             if instruction.operation.name == self._name:
-                # Create new a quantum register
-                qreg = QuantumRegister(1, 'qreg_for_' + self._name + '_' + str(i))
-                qubit = Qubit(qreg, 0)
-                # Append the new quantum register to the quantum circuit under instrumentation
-                qc.add_bits([qubit])
-                qc.add_register(qreg)
-                # Create a temporary copy of the quantum circuit under instrumentation
-                temp_circuit = qc.copy_empty_like()
-                # Create and append a new CX gate in the temporary circuit
-                temp_circuit.append(CXGate(), [instruction.qubits[0], qubit])
-                # Inject the temporary circuit in the quantum circuit under instrumentation
-                qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
-                num_additions += len(temp_circuit.data)
+                for j in range(len(instruction.qubits) - 1):
+                    # Create new a quantum register
+                    if len(instruction.qubits) > 2:
+                        qreg = QuantumRegister(1, 'qreg_for_' + self._name + '_' + str(i) + '_' + str(j))
+                    else:
+                        qreg = QuantumRegister(1, 'qreg_for_' + self._name + '_' + str(i))
+                    qubit = Qubit(qreg, 0)
+                    # Append the new quantum register to the quantum circuit under instrumentation
+                    qc.add_bits([qubit])
+                    qc.add_register(qreg)
+                    # Create a temporary copy of the quantum circuit under instrumentation
+                    temp_circuit = qc.copy_empty_like()
+                    # Create and append a new CX gate in the temporary circuit
+                    temp_circuit.append(CXGate(), [instruction.qubits[j], qubit])
+                    # Inject the temporary circuit in the quantum circuit under instrumentation
+                    qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
+                    num_additions += len(temp_circuit.data)
 
     def __str__(self) -> str:
         return(self._name)
@@ -114,21 +118,29 @@ class CP(GateInstrumentation):
     def apply(self, qc: QuantumCircuit) -> None:
         super().apply(qc)
 
-class CU(GateInstrumentation):
+# Deprecated, replaced by CP gate
+class CU1(GateInstrumentation):
 
     def __init__(self):
-        super().__init__('cu')
+        super().__init__('cu1')
 
-    def apply(self, qc: QuantumCircuit) -> QuantumCircuit:
-        # TODO
-        pass
+    def apply(self, qc: QuantumCircuit) -> None:
+        super().apply(qc)
+
+class CCX(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('ccx')
+
+    def apply(self, qc: QuantumCircuit) -> None:
+        super().apply(qc)
 
 class Instrument(Command):
 
     def __init__(self):
         super().__init__('instrument')
         self._gates_to_be_instrumented = [
-            CX(), CY(), CZ(), CH(), CRZ(), CRX(), CRY(), CP(), CU()
+            CX(), CY(), CZ(), CH(), CRZ(), CRX(), CRY(), CP(), CU1(), CCX()
         ]
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:

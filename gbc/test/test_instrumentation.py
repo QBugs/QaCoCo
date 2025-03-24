@@ -6,7 +6,7 @@ import pytest
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 
-from ..commands import GateInstrumentation, CX, CP, CY, CZ, CH, CRX, CRY, CRZ
+from ..commands import GateInstrumentation, CX, CP, CY, CZ, CH, CRX, CRY, CRZ, CU1, CCX
 
 TEST_SCRIPT_DIR: str = pathlib.Path(__file__).parent.resolve()
 
@@ -56,3 +56,9 @@ def test_cry_instrumentation():
 
 def test_crz_instrumentation():
     aux(CRZ(), 'example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.qasm')
+
+def test_cu1_instrumentation():
+    aux(CU1(), 'example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.qasm')
+
+def test_ccx_instrumentation():
+    aux(CCX(), 'example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm')
