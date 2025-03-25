@@ -13,6 +13,7 @@ from qiskit_aer import AerSimulator
 
 from .Command import *
 from ..constants import *
+from ..util import *
 
 SEED: int = 0
 
@@ -104,8 +105,9 @@ class Coverage(Command):
         number_of_instrumentations = 0
         for qreg in qc.qregs:
             if qreg.name.startswith(PREFIX_INSTRUMENT_GATE):
-                entry = qreg.name.split("_")[2] + "_" + qreg.name.split("_")[-1] + "_ctrl_qubit"
-                components_txt.write(f"{entry}\n")
+                name, index, gate_index = parse_qreg_name(qreg.name)
+                component = component_name(name, index, gate_index)
+                components_txt.write(f"{component}\n")
                 number_of_instrumentations += 1
         components_txt.close()
 
