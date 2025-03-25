@@ -12,6 +12,7 @@ from qiskit.circuit.library import Initialize
 from qiskit_aer import AerSimulator
 
 from .Command import *
+from ..constants import *
 
 SEED: int = 0
 
@@ -102,7 +103,7 @@ class Coverage(Command):
         components_txt = open("components_" + input_file_path + ".txt", "w")
         number_of_instrumentations = 0
         for qreg in qc.qregs:
-            if qreg.name.startswith('qreg_for_'):
+            if qreg.name.startswith(PREFIX_INSTRUMENT_GATE):
                 entry = qreg.name.split("_")[2] + "_" + qreg.name.split("_")[-1] + "_ctrl_qubit"
                 components_txt.write(f"{entry}\n")
                 number_of_instrumentations += 1
