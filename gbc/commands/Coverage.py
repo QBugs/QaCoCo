@@ -55,12 +55,12 @@ class Coverage(Command):
 
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
-        input_statevector_file: str = None
+        input_statevector_file_path: str = None
         if args.input_statevector_file is not None:
-            input_statevector_file: str = args.input_statevector_file.as_posix()
+            input_statevector_file_path: str = args.input_statevector_file.as_posix()
         output_file_path: str = args.output_file.as_posix()
-        output_components_file: str = args.output_components_file.as_posix()
-        output_measurements_file: str = args.output_measurements_file.as_posix()
+        output_components_file_path: str = args.output_components_file.as_posix()
+        output_measurements_file_path: str = args.output_measurements_file.as_posix()
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
@@ -69,9 +69,9 @@ class Coverage(Command):
         # Remove measures at the end of the circuit, if any
         qc.remove_final_measurements()
 
-        if input_statevector_file is not None:
+        if input_statevector_file_path is not None:
             # Load input state vector values
-            df = pd.read_csv(input_statevector_file)
+            df = pd.read_csv(input_statevector_file_path)
             self._log.debug(f"Loaded input state vector:\n{df}")
             assert len(df.index) == 1
             statevector = normalize_statevector(df.iloc[0].values.flatten().tolist())
@@ -106,7 +106,7 @@ class Coverage(Command):
 
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed
-        fd = open(output_components_file, 'w')
+        fd = open(output_components_file_path, 'w')
         number_of_instrumentations = 0
         for qreg in qc.qregs:
             if qreg.name.startswith(PREFIX_INSTRUMENT_GATE):
@@ -116,7 +116,7 @@ class Coverage(Command):
                 number_of_instrumentations += 1
         fd.close()
 
-        fd = open(output_measurements_file, 'w')
+        fd = open(output_measurements_file_path, 'w')
         result_matrix = []
         for meas in counts:
             added_qregs = meas[:number_of_instrumentations]
