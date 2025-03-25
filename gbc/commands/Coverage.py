@@ -116,13 +116,23 @@ class Coverage(Command):
                 number_of_instrumentations += 1
         fd.close()
 
-        fd = open(output_measurements_file_path, 'w')
+        # Print out to the provide file, the measurements of the circuit with a
+        # little tweak so that anyone could easily identify the qubits that are
+        # part of the instrumentation.  Given a dictionary of measurements, e.g.,
+        #   {'000': 505, '111': 495}
+        # it is converted to
+        #   {'0|00': 505, '1|11': 495}
+        # where the first qubit (or in other words, all qubits before `|`) is
+        # qubit that is part of the instrumentation procedure.
+        impr_counts = dict()
         result_matrix = []
         for meas in counts:
+            new_meas = meas[:number_of_instrumentations] + '|' + meas[number_of_instrumentations:]
+            impr_counts[new_meas] = counts[meas]
             added_qregs = meas[:number_of_instrumentations]
             result_matrix.append([added_qregs])
-            original_qregs = meas[number_of_instrumentations:]
-            fd.write(added_qregs + "," + original_qregs + "\n")
+        fd = open(output_measurements_file_path, 'w')
+        fd.write(f"{impr_counts}\n")
         fd.close()
 
         print(result_matrix) # TODO transpose above and print to file matrix.txt
