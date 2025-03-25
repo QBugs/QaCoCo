@@ -5,7 +5,7 @@ import pathlib
 import pandas as pd
 import numpy as np
 
-from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
+from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
 from qiskit import transpile
 from qiskit.circuit import CircuitInstruction
 from qiskit.circuit.library import Initialize
@@ -96,7 +96,26 @@ class Coverage(Command):
         counts = result.get_counts()
         # Sort counts by qubit id, in case they are not sorted
         counts = dict(sorted(counts.items()))
-        self._log.debug(f"Counts: {counts}")
+        self._log.info(f"Counts: {counts}")
 
         # Compute coverage
-        # TODO
+        components_txt = open("components_" + input_file_path + ".txt", "w")
+        number_of_instrumentations = 0
+        for qreg in qc.qregs:
+            if "qreg_for_" in qreg.name:
+                entry = qreg.name.split("_")[2] + "_" + qreg.name.split("_")[-1] + "_ctrl_qubit"
+                components_txt.write(f"{entry}\n")
+                number_of_instrumentations += 1
+        components_txt.close()
+
+        measurements_txt = open("measurements_" + input_file_path + ".txt", "w")
+        result_matrix = []
+        for meas in counts:
+            added_qregs = meas[:number_of_instrumentations]
+            result_matrix.append([added_qregs])
+            original_qregs = meas[number_of_instrumentations:]
+            measurements_txt.write(added_qregs + "," + original_qregs + "\n")
+        measurements_txt.close()
+
+        print(result_matrix) # TODO transpose above and print to file matrix.txt
+
