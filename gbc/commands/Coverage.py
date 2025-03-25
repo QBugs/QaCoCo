@@ -102,7 +102,7 @@ class Coverage(Command):
         components_txt = open("components_" + input_file_path + ".txt", "w")
         number_of_instrumentations = 0
         for qreg in qc.qregs:
-            if "qreg_for_" in qreg.name:
+            if qreg.name.startswith('qreg_for_'):
                 entry = qreg.name.split("_")[2] + "_" + qreg.name.split("_")[-1] + "_ctrl_qubit"
                 components_txt.write(f"{entry}\n")
                 number_of_instrumentations += 1
