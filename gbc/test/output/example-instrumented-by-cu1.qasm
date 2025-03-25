@@ -1,12 +1,12 @@
 OPENQASM 2.0;
 include "qelib1.inc";
 qreg q[2];
-qreg qreg_for_cu1_0[1];
-qreg qreg_for_cu1_1[1];
+qreg qreg_for_cu1_0_0[1];
+qreg qreg_for_cu1_1_0[1];
 creg c[2];
 cu1(-pi/2) q[0],q[1];
-cx q[0],qreg_for_cu1_0[0];
+cx q[0],qreg_for_cu1_0_0[0];
 cu1(-pi/2) q[0],q[1];
-cx q[0],qreg_for_cu1_1[0];
+cx q[0],qreg_for_cu1_1_0[0];
 measure q[0] -> c[0];
 measure q[1] -> c[1];

@@ -36,7 +36,7 @@ class GateInstrumentation:
             if instruction.operation.name == self._name:
                 for j in range(len(instruction.qubits) - 1):
                     # Create new a quantum register
-                    qreg_name = build_qreg_name(self._name, i, j) if len(instruction.qubits) > 2 else build_qreg_name(self._name, i)
+                    qreg_name = build_qreg_name(self._name, i, j)
                     qreg = QuantumRegister(1, qreg_name)
                     qubit = Qubit(qreg, 0)
                     # Append the new quantum register to the quantum circuit under instrumentation
