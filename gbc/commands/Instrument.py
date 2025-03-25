@@ -9,6 +9,7 @@ from qiskit.circuit import Qubit
 from qiskit.circuit.library import CXGate
 
 from .Command import *
+from ..util import *
 
 class GateInstrumentation:
 
@@ -35,10 +36,8 @@ class GateInstrumentation:
             if instruction.operation.name == self._name:
                 for j in range(len(instruction.qubits) - 1):
                     # Create new a quantum register
-                    if len(instruction.qubits) > 2:
-                        qreg = QuantumRegister(1, 'qreg_for_' + self._name + '_' + str(i) + '_' + str(j))
-                    else:
-                        qreg = QuantumRegister(1, 'qreg_for_' + self._name + '_' + str(i))
+                    qreg_name = build_qreg_name(self._name, i, j) if len(instruction.qubits) > 2 else build_qreg_name(self._name, i)
+                    qreg = QuantumRegister(1, qreg_name)
                     qubit = Qubit(qreg, 0)
                     # Append the new quantum register to the quantum circuit under instrumentation
                     qc.add_bits([qubit])
