@@ -41,6 +41,8 @@ class Coverage(Command):
         self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
         self.parser.add_argument('--input-statevector-file', '-p', action='store', help="Path to a file with the input state vector to initialize the quantum circuit (by default, the circuit is either initialized with a default input state vector, i.e., |00 ··· 0⟩, or any state vector defined within the circuit itself)", required=False, type=pathlib.Path)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-components-file', action='store', help="Path to where the set of instrumented components will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
     """
@@ -57,6 +59,8 @@ class Coverage(Command):
         if args.input_statevector_file is not None:
             input_statevector_file: str = args.input_statevector_file.as_posix()
         output_file_path: str = args.output_file.as_posix()
+        output_components_file: str = args.output_components_file.as_posix()
+        output_measurements_file: str = args.output_measurements_file.as_posix()
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
@@ -100,25 +104,26 @@ class Coverage(Command):
         counts = dict(sorted(counts.items()))
         self._log.info(f"Counts: {counts}")
 
-        # Compute coverage
-        components_txt = open("components_" + input_file_path + ".txt", "w")
+        # Print out to the provide file, the set of components that have been instrumented
+        # and for which coverage would be computed
+        fd = open(output_components_file, 'w')
         number_of_instrumentations = 0
         for qreg in qc.qregs:
             if qreg.name.startswith(PREFIX_INSTRUMENT_GATE):
                 name, index, gate_index = parse_qreg_name(qreg.name)
                 component = component_name(name, index, gate_index)
-                components_txt.write(f"{component}\n")
+                fd.write(f"{component}\n")
                 number_of_instrumentations += 1
-        components_txt.close()
+        fd.close()
 
-        measurements_txt = open("measurements_" + input_file_path + ".txt", "w")
+        fd = open(output_measurements_file, 'w')
         result_matrix = []
         for meas in counts:
             added_qregs = meas[:number_of_instrumentations]
             result_matrix.append([added_qregs])
             original_qregs = meas[number_of_instrumentations:]
-            measurements_txt.write(added_qregs + "," + original_qregs + "\n")
-        measurements_txt.close()
+            fd.write(added_qregs + "," + original_qregs + "\n")
+        fd.close()
 
         print(result_matrix) # TODO transpose above and print to file matrix.txt
 
