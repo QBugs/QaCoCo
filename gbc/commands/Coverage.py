@@ -4,6 +4,7 @@ import argparse
 import pathlib
 import pandas as pd
 import numpy as np
+import prettytable as pt
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
 from qiskit import transpile
@@ -43,6 +44,7 @@ class Coverage(Command):
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-components-file', action='store', help="Path to where the set of instrumented components will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-matrix-file', action='store', help="Path to where the coverage matrix will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
     """
@@ -61,6 +63,7 @@ class Coverage(Command):
         output_file_path: str = args.output_file.as_posix()
         output_components_file_path: str = args.output_components_file.as_posix()
         output_measurements_file_path: str = args.output_measurements_file.as_posix()
+        output_matrix_file_path: str = args.output_matrix_file.as_posix()
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
@@ -107,13 +110,13 @@ class Coverage(Command):
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed
         fd = open(output_components_file_path, 'w')
-        number_of_instrumentations = 0
+        number_of_components = 0
         for qreg in qc.qregs:
             if qreg.name.startswith(PREFIX_INSTRUMENT_GATE):
                 name, index, gate_index = parse_qreg_name(qreg.name)
                 component = component_name(name, index, gate_index)
                 fd.write(f"{component}\n")
-                number_of_instrumentations += 1
+                number_of_components += 1
         fd.close()
 
         # Print out to the provide file, the measurements of the circuit with a
@@ -125,15 +128,24 @@ class Coverage(Command):
         # where the first qubit (or in other words, all qubits before `|`) is
         # qubit that is part of the instrumentation procedure.
         impr_counts = dict()
-        result_matrix = []
         for meas in counts:
-            new_meas = meas[:number_of_instrumentations] + '|' + meas[number_of_instrumentations:]
+            new_meas = meas[:number_of_components] + '|' + meas[number_of_components:]
             impr_counts[new_meas] = counts[meas]
-            added_qregs = meas[:number_of_instrumentations]
-            result_matrix.append([added_qregs])
         fd = open(output_measurements_file_path, 'w')
         fd.write(f"{impr_counts}\n")
         fd.close()
 
-        print(result_matrix) # TODO transpose above and print to file matrix.txt
+        # Compute coverage matrix
+        matrix = []
+        for meas in counts:
+            added_qregs = meas[:number_of_components]
+            matrix.append([added_qregs])
+        matrix = [list(i) for i in zip(*matrix)] # Transpose it
 
+        # Print out to the provided file, the computed coverage matrix
+        p = pt.PrettyTable()
+        p.add_rows(matrix)
+        fd = open(output_matrix_file_path, 'w')
+        fd.write(p.get_string(header=False, border=False, padding_width=0))
+        fd.write('\n')
+        fd.close()

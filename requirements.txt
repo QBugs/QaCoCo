@@ -3,3 +3,4 @@ qiskit-aer==0.16.1
 numpy==2.2.3
 pandas==2.2.3
 pytest==8.3.5
+prettytable==3.16.0
