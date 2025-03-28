@@ -68,7 +68,7 @@ class Coverage(Command):
         self._log.debug(f"Coverage matrix of {cgate} is {cgate_coverage_matrix}")
 
         # Collect cgates' coverages
-        row_covs = []
+        row_covs = set()
         for row in cgate_coverage_matrix:
             # Assuming control gates perform lazy `and` comparisons, if a control
             # bit is zero at a certain position, the content of the bits that appear
@@ -78,13 +78,12 @@ class Coverage(Command):
             #   if condition_1 == False
             #
             masked_row = mask_after_first_zero(row)
-            # Save it
-            row_covs.append(masked_row)
-        # Compute unique paths
-        uniq_row_covs = np.unique(row_covs, axis=0)
+            # Convert the list to a tuple which makes it hashable (requirement to be
+            # added to a set) and save it
+            row_covs.add(tuple(masked_row))
 
         # Compute cgate's coverage value
-        eg = len(uniq_row_covs)
+        eg = len(row_covs)
         cg = len(indexes)
         one_plus_cg = 1.0 + cg
         cgate_coverage = eg / one_plus_cg
