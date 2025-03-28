@@ -47,6 +47,47 @@ class Coverage(Command):
         self.parser.add_argument('--output-matrix-file', action='store', help="Path to where the coverage matrix will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
+    def __compute_program_coverage(self, matrix, cgates_indexes):
+        # Compute gate branch coverage
+        numerator = 0
+        denominator = 0
+        for cgate in cgates_indexes:
+            eg, cg = self.__compute_eg_and_cg_of_cgate(matrix, cgates_indexes[cgate], cgate)
+            numerator += eg
+            denominator += 1 + cg
+        assert denominator > 0
+
+        coverage = numerator / denominator
+        assert coverage >= 0.0 and coverage <= 1.0
+        return(coverage)
+
+    def __compute_eg_and_cg_of_cgate(self, matrix, indexes, cgate):
+        # Find cgate's coverage data
+        begin   = indexes[0] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
+        end     = indexes[-1] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
+        cgate_coverage_matrix = slice(matrix, begin, end)
+        self._log.debug(f"Coverage matrix of {cgate} is {cgate_coverage_matrix}")
+
+        # Collect cgates' coverages
+        row_covs = []
+        for row in cgate_coverage_matrix:
+            # Sort coverage to automatically identify [0, 1] and [1, 0] as being just one
+            row.sort()
+            # Save it
+            row_covs.append(row)
+        # Compute unique coverages
+        uniq_row_covs = np.unique(row_covs, axis=0)
+
+        # Compute cgate's coverage value
+        eg = len(uniq_row_covs)
+        cg = len(indexes)
+        one_plus_cg = 1.0 + cg
+        cgate_coverage = eg / one_plus_cg
+        assert cgate_coverage >= 0.0 and cgate_coverage <= 1.0
+        self._log.debug(f"Coverage of {cgate} is {cgate_coverage}")
+
+        return(eg,cg)
+
     """
     Computes the Gate Branch Coverage (GBC) metric of a given (1) a quantum program
     (written in QASM) and (2) its input state vector. It then writes to the
@@ -170,41 +211,7 @@ class Coverage(Command):
         fd.write(f"{matrix_str}\n")
         fd.close()
 
-        # Compute gate branch coverage
-        numerator = 0
-        denominator = 0
-        for cgate in cgates_indexes:
-            # Find cgate's coverage data
-            indexes = cgates_indexes[cgate]
-            begin   = indexes[0] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
-            end     = indexes[-1] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
-            cgate_coverage_matrix = slice(matrix, begin, end)
-            self._log.debug(f"Coverage matrix of {cgate} is {cgate_coverage_matrix}")
-
-            # Collect cgates' coverages
-            row_covs = []
-            for row in cgate_coverage_matrix:
-                # Sort coverage to automatically identify [0, 1] and [1, 0] as being just one
-                row.sort()
-                # Save it
-                row_covs.append(row)
-            # Compute unique coverages
-            uniq_row_covs = np.unique(row_covs, axis=0)
-
-            # Compute cgate's coverage value
-            eg = len(uniq_row_covs)
-            cg = len(indexes)
-            one_plus_cg = 1.0 + cg
-            cgate_coverage = eg / one_plus_cg
-            assert cgate_coverage >= 0.0 and cgate_coverage <= 1.0
-            self._log.debug(f"Coverage of {cgate} is {cgate_coverage}")
-
-            numerator += eg
-            denominator += one_plus_cg
-        assert denominator > 0
-
-        coverage = numerator / denominator
-        assert coverage >= 0.0 and coverage <= 1.0
+        coverage = self.__compute_program_coverage(matrix, cgates_indexes)
         self._log.debug(f"Overall coverage {coverage}")
 
         # Print out to the provided file, the computed coverage
