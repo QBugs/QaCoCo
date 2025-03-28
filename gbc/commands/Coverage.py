@@ -139,7 +139,7 @@ class Coverage(Command):
         matrix = []
         for meas in counts:
             added_qregs = meas[:number_of_components]
-            matrix.append([added_qregs])
+            matrix.append(list(added_qregs))
         matrix = [list(i) for i in zip(*matrix)] # Transpose it
 
         # Print out to the provided file, the computed coverage matrix
