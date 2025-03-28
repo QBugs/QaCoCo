@@ -196,6 +196,7 @@ class Coverage(Command):
             cg = len(indexes)
             one_plus_cg = 1.0 + cg
             cgate_coverage = eg / one_plus_cg
+            assert cgate_coverage >= 0.0 and cgate_coverage <= 1.0
             self._log.debug(f"Coverage of {cgate} is {cgate_coverage}")
 
             numerator += eg
@@ -203,6 +204,7 @@ class Coverage(Command):
         assert denominator > 0
 
         coverage = numerator / denominator
+        assert coverage >= 0.0 and coverage <= 1.0
         self._log.debug(f"Overall coverage {coverage}")
 
         # Print out to the provided file, the computed coverage
