@@ -105,7 +105,7 @@ class Coverage(Command):
         counts = result.get_counts()
         # Sort counts by qubit id, in case they are not sorted
         counts = dict(sorted(counts.items()))
-        self._log.info(f"Counts: {counts}")
+        self._log.debug(f"Counts: {counts}")
 
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed
