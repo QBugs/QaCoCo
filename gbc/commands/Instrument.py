@@ -58,81 +58,50 @@ class CX(GateInstrumentation):
     def __init__(self):
         super().__init__('cx')
 
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
-
 class CY(GateInstrumentation):
 
     def __init__(self):
         super().__init__('cy')
-
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
 
 class CZ(GateInstrumentation):
 
     def __init__(self):
         super().__init__('cz')
 
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
-
 class CH(GateInstrumentation):
 
     def __init__(self):
         super().__init__('ch')
-
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
 
 class CRZ(GateInstrumentation):
 
     def __init__(self):
         super().__init__('crz')
 
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
-
 class CRX(GateInstrumentation):
 
     def __init__(self):
         super().__init__('crx')
-
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
 
 class CRY(GateInstrumentation):
 
     def __init__(self):
         super().__init__('cry')
 
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
-
 class CP(GateInstrumentation):
 
     def __init__(self):
         super().__init__('cp')
 
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
-
-# Deprecated, replaced by CP gate
 class CU1(GateInstrumentation):
 
     def __init__(self):
         super().__init__('cu1')
 
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
-
 class CCX(GateInstrumentation):
 
     def __init__(self):
         super().__init__('ccx')
-
-    def apply(self, qc: QuantumCircuit) -> None:
-        super().apply(qc)
 
 class Instrument(Command):
 
