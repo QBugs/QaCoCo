@@ -138,8 +138,13 @@ class Coverage(Command):
         # Compute coverage matrix
         matrix = []
         for meas in counts:
-            added_qregs = meas[:number_of_components]
-            matrix.append(list(added_qregs))
+            # Get quantum registers that hold instrumentation data as a bitstring
+            qregs_as_bitstring = meas[:number_of_components]
+            # Convert it to a list of chars
+            qregs_as_list_chart = list(qregs_as_bitstring)
+            # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
+            qregs_as_list_int = list(map(int, qregs_as_list_chart))
+            matrix.append(qregs_as_list_int)
         matrix = [list(i) for i in zip(*matrix)] # Transpose it
 
         # Print out to the provided file, the computed coverage matrix
