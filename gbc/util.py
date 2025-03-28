@@ -35,3 +35,18 @@ def count_slices(gates_indexes: list) -> list:
             slice_count += 1
     gates_slices.append(slice_count)
     return gates_slices
+
+
+def count_exercised_branches(matrix: list, gates_slices: list) -> list:
+    sum_matrix = []
+    for row in matrix:
+        row_result = []
+        index = 0
+        for slice_size in gates_slices:
+            slice_row = row[index:index + slice_size]
+            row_result.append(sum(slice_row))
+            index += slice_size
+        sum_matrix.append(row_result)
+    sum_matrix_transpose = list(map(list, zip(*sum_matrix)))
+    unique_counts = [len(set(col)) for col in sum_matrix_transpose]
+    return unique_counts

@@ -148,9 +148,6 @@ class Coverage(Command):
             qregs_as_list_int = list(map(int, qregs_as_list_chart))
             matrix.append(qregs_as_list_int)
 
-        slices_list = count_slices(gates_cbits)
-        print(slices_list)
-
         # Print out to the provided file, the computed coverage matrix
         p = pt.PrettyTable()
         p.add_rows(matrix)
@@ -158,3 +155,14 @@ class Coverage(Command):
         fd.write(p.get_string(header=False, border=False, padding_width=0))
         fd.write('\n')
         fd.close()
+
+        # Calculate coverage
+        e_g = count_exercised_branches(matrix, count_slices(gates_cbits))
+        coverage = sum(e_g) / sum([x + 1 for x in count_slices(gates_cbits)])
+
+        # Print out to the provided file, the computed coverage
+        fd = open(output_file_path, 'w')
+        fd.write(str(coverage))
+        fd.write('\n')
+        fd.close()
+
