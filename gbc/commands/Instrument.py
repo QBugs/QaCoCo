@@ -169,7 +169,7 @@ class Instrument(Command):
         super().__init__('instrument')
         self._gates_to_be_instrumented = [
             CX(), CY(), CZ(), CH(), CRZ(), CRX(), CRY(), CP(), CU(), CU1(), CU3(), CCX(), MCX(),
-            C3SX(), C3X(), C4X(), CCZ(), CS(), CSDG(), CSX(), RC3X()
+            C3SX(), C3X(), C4X(), CCZ(), CS(), CSDG(), CSX(), DCX(), RC3X()
         ]
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
