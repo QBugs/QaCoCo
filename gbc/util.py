@@ -19,5 +19,6 @@ def component_name(name: str, index: int, gate_index: int) -> str:
 
 def slice(matrix, x: int, y: int):
     if x == y:
-        return([[row[x]] for row in matrix])
-    return([[row[x], row[y]] for row in matrix])
+        return [[row[x]] for row in matrix]
+    start, end = sorted((x, y))
+    return([row[start:end+1] for row in matrix])
