@@ -111,15 +111,27 @@ class Coverage(Command):
         # and for which coverage would be computed
         fd = open(output_components_file_path, 'w')
         number_of_components = 0
-        gates_cbits = []
-        for qreg in qc.qregs:
+        cgates_indexes = {}
+        for i, qreg in enumerate(qc.qregs):
             if bool(PATTERN_INSTRUMENT_GATE.match(qreg.name)) == True:
+                # Increment counter, useful for later computations
+                number_of_components += 1
+                # Write component to the provided file
                 name, index, gate_index = parse_qreg_name(qreg.name)
                 component = component_name(name, index, gate_index)
-                gates_cbits += gate_index
+                self._log.debug(f"{component}")
                 fd.write(f"{component}\n")
-                number_of_components += 1
+                # Given that a quantum control gate, e.g., cx, ccx, etc., might have
+                # a different number of control qubits (e.g., cx has one, ccx has two),
+                # we must keep the location of such control qubits to compute coverage
+                cgates_name = "{}{}{}".format(name, GATE_NAME_SEPARATOR, index)
+                if cgates_name in cgates_indexes:
+                    cgates_indexes[cgates_name].append(i)
+                else:
+                    cgates_indexes[cgates_name] = [i]
         fd.close()
+        assert number_of_components > 0
+        self._log.debug(f"{cgates_indexes}")
 
         # Print out to the provide file, the measurements of the circuit with a
         # little tweak so that anyone could easily identify the qubits that are
@@ -134,6 +146,7 @@ class Coverage(Command):
             new_meas = meas[:number_of_components] + '|' + meas[number_of_components:]
             impr_counts[new_meas] = counts[meas]
         fd = open(output_measurements_file_path, 'w')
+        self._log.debug(f"{impr_counts}")
         fd.write(f"{impr_counts}\n")
         fd.close()
 
@@ -146,23 +159,52 @@ class Coverage(Command):
             qregs_as_list_chart = list(qregs_as_bitstring)
             # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
             qregs_as_list_int = list(map(int, qregs_as_list_chart))
+            # Save it
             matrix.append(qregs_as_list_int)
-
+        self._log.debug(f"Coverage matrix {matrix}")
         # Print out to the provided file, the computed coverage matrix
         p = pt.PrettyTable()
         p.add_rows(matrix)
         fd = open(output_matrix_file_path, 'w')
-        fd.write(p.get_string(header=False, border=False, padding_width=0))
-        fd.write('\n')
+        matrix_str = p.get_string(header=False, border=False, padding_width=0)
+        fd.write(f"{matrix_str}\n")
         fd.close()
 
-        # Calculate coverage
-        e_g = count_exercised_branches(matrix, count_slices(gates_cbits))
-        coverage = sum(e_g) / sum([x + 1 for x in count_slices(gates_cbits)])
+        # Compute gate branch coverage
+        numerator = 0
+        denominator = 0
+        for cgate in cgates_indexes:
+            # Find cgate's coverage data
+            indexes = cgates_indexes[cgate]
+            begin   = indexes[0] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
+            end     = indexes[-1] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
+            cgate_coverage_matrix = slice(matrix, begin, end)
+            self._log.debug(f"Coverage matrix of {cgate} is {cgate_coverage_matrix}")
+
+            # Collect cgates' coverages
+            row_covs = []
+            for row in cgate_coverage_matrix:
+                # Sort coverage to automatically identify [0, 1] and [1, 0] as being just one
+                row.sort()
+                # Save it
+                row_covs.append(row)
+            # Compute unique coverages
+            uniq_row_covs = np.unique(row_covs, axis=0)
+
+            # Compute cgate's coverage value
+            eg = len(uniq_row_covs)
+            one_plus_cg = 1.0 + len(indexes)
+            cgate_coverage = eg / one_plus_cg
+            self._log.debug(f"Coverage of {cgate} is {cgate_coverage}")
+
+            numerator += eg
+            denominator += one_plus_cg
+        assert denominator > 0
+
+        coverage = numerator / denominator
+        self._log.debug(f"Overall coverage {coverage}")
 
         # Print out to the provided file, the computed coverage
         fd = open(output_file_path, 'w')
-        fd.write(str(coverage))
-        fd.write('\n')
+        fd.write(f"{coverage}\n")
         fd.close()
-
