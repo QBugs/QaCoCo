@@ -112,7 +112,7 @@ class Coverage(Command):
         fd = open(output_components_file_path, 'w')
         number_of_components = 0
         for qreg in qc.qregs:
-            if qreg.name.startswith(PREFIX_INSTRUMENT_GATE):
+            if bool(PATTERN_INSTRUMENT_GATE.match(qreg.name)) == True:
                 name, index, gate_index = parse_qreg_name(qreg.name)
                 component = component_name(name, index, gate_index)
                 fd.write(f"{component}\n")
