@@ -111,10 +111,12 @@ class Coverage(Command):
         # and for which coverage would be computed
         fd = open(output_components_file_path, 'w')
         number_of_components = 0
+        gates_cbits = []
         for qreg in qc.qregs:
             if bool(PATTERN_INSTRUMENT_GATE.match(qreg.name)) == True:
                 name, index, gate_index = parse_qreg_name(qreg.name)
                 component = component_name(name, index, gate_index)
+                gates_cbits += gate_index
                 fd.write(f"{component}\n")
                 number_of_components += 1
         fd.close()
@@ -145,6 +147,9 @@ class Coverage(Command):
             # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
             qregs_as_list_int = list(map(int, qregs_as_list_chart))
             matrix.append(qregs_as_list_int)
+
+        slices_list = count_slices(gates_cbits)
+        print(slices_list)
 
         # Print out to the provided file, the computed coverage matrix
         p = pt.PrettyTable()
