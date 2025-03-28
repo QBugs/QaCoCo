@@ -193,7 +193,8 @@ class Coverage(Command):
 
             # Compute cgate's coverage value
             eg = len(uniq_row_covs)
-            one_plus_cg = 1.0 + len(indexes)
+            cg = len(indexes)
+            one_plus_cg = 1.0 + cg
             cgate_coverage = eg / one_plus_cg
             self._log.debug(f"Coverage of {cgate} is {cgate_coverage}")
 
