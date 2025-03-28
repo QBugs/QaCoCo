@@ -22,3 +22,15 @@ def slice(matrix, x: int, y: int):
         return [[row[x]] for row in matrix]
     start, end = sorted((x, y))
     return([row[start:end+1] for row in matrix])
+
+def mask_after_first_zero(lst: list) -> list:
+    masked = []
+    found_zero = False
+    for val in lst:
+        if found_zero:
+            masked.append('?')
+        else:
+            masked.append(val)
+            if val == 0:
+                found_zero = True
+    return(masked)

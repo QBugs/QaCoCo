@@ -70,11 +70,17 @@ class Coverage(Command):
         # Collect cgates' coverages
         row_covs = []
         for row in cgate_coverage_matrix:
-            # Sort coverage to automatically identify [0, 1] and [1, 0] as being just one
-            row.sort()
+            # Assuming control gates perform lazy `and` comparisons, if a control
+            # bit is zero at a certain position, the content of the bits that appear
+            # after is irrelevent.  Like in classical computing,
+            #   if condition_1 == False and condition_2 == True
+            # is exactly the same as
+            #   if condition_1 == False
+            #
+            masked_row = mask_after_first_zero(row)
             # Save it
-            row_covs.append(row)
-        # Compute unique coverages
+            row_covs.append(masked_row)
+        # Compute unique paths
         uniq_row_covs = np.unique(row_covs, axis=0)
 
         # Compute cgate's coverage value
@@ -197,7 +203,7 @@ class Coverage(Command):
             qregs_as_bitstring = meas[:number_of_components]
             # Convert it to a list of chars
             qregs_as_list_chart = list(qregs_as_bitstring)
-            # Revert it, as the qregs are measure in opposite order
+            # Revert it, as the qregs are measured in opposite order
             qregs_as_list_chart.reverse()
             # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
             qregs_as_list_int = list(map(int, qregs_as_list_chart))
