@@ -197,6 +197,8 @@ class Coverage(Command):
             qregs_as_bitstring = meas[:number_of_components]
             # Convert it to a list of chars
             qregs_as_list_chart = list(qregs_as_bitstring)
+            # Revert it, as the qregs are measure in opposite order
+            qregs_as_list_chart.reverse()
             # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
             qregs_as_list_int = list(map(int, qregs_as_list_chart))
             # Save it
