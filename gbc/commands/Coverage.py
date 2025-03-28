@@ -62,8 +62,8 @@ class Coverage(Command):
 
     def __compute_eg_and_cg_of_cgate(self, matrix, indexes, cgate):
         # Find cgate's coverage data
-        begin   = indexes[0] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
-        end     = indexes[-1] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
+        begin = indexes[0] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
+        end = indexes[-1] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
         cgate_coverage_matrix = slice(matrix, begin, end)
         self._log.debug(f"Coverage matrix of {cgate} is {cgate_coverage_matrix}")
 
