@@ -48,7 +48,6 @@ class Coverage(Command):
         self.parser.set_defaults(action=self)
 
     def __compute_program_coverage(self, matrix, cgates_indexes):
-        # Compute gate branch coverage
         numerator = 0
         denominator = 0
         for cgate in cgates_indexes:
@@ -211,9 +210,9 @@ class Coverage(Command):
         fd.write(f"{matrix_str}\n")
         fd.close()
 
+        # Compute gate branch coverage
         coverage = self.__compute_program_coverage(matrix, cgates_indexes)
         self._log.debug(f"Overall coverage {coverage}")
-
         # Print out to the provided file, the computed coverage
         fd = open(output_file_path, 'w')
         fd.write(f"{coverage}\n")
