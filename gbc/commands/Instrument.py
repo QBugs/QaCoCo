@@ -5,7 +5,7 @@ import pathlib
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit import QuantumCircuit, QuantumRegister
-from qiskit.circuit import Qubit
+from qiskit.circuit import Qubit, CircuitInstruction, Instruction
 from qiskit.circuit.library import CXGate
 
 from .Command import *
@@ -30,9 +30,13 @@ class GateInstrumentation:
     :return: None. The circuit is modified in place.
     """
     def apply(self, qc: QuantumCircuit) -> None:
-        num_additions = 0
-        for i, instruction in enumerate(list(qc.data)):
+        # Create temporary array to build the instrumented quantum circuit incrementally
+        new_qc_data = []
+        for i, instruction in enumerate(qc.data):
             self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
+            # Append original gate to the temporary array
+            new_qc_data.append(qc.data[i])
+            # Is instruction one of which we aim to instrument?
             if instruction.operation.name == self._name:
                 for j in range(len(instruction.qubits) - 1):
                     # Create new a quantum register
@@ -42,13 +46,22 @@ class GateInstrumentation:
                     # Append the new quantum register to the quantum circuit under instrumentation
                     qc.add_bits([qubit])
                     qc.add_register(qreg)
-                    # Create a temporary copy of the quantum circuit under instrumentation
-                    temp_circuit = qc.copy_empty_like()
-                    # Create and append a new CX gate in the temporary circuit
-                    temp_circuit.append(CXGate(), [instruction.qubits[j], qubit])
-                    # Inject the temporary circuit in the quantum circuit under instrumentation
-                    qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
-                    num_additions += len(temp_circuit.data)
+                    # Create a new CXGate for instrumentation purposes
+                    new_instruction = CircuitInstruction(
+                        operation=Instruction(
+                            name=CXGate().name,
+                            num_qubits=2,
+                            num_clbits=0,
+                            params=[]
+                        ),
+                        qubits=[instruction.qubits[j], qubit],
+                        clbits=[],
+                    )
+                    # Append instrumented gate to the temporary array
+                    new_qc_data.append(new_instruction)
+
+        # Replace quantum circuit's gates with the temporary array which includes original and instrumented gates
+        qc.data = new_qc_data
 
     def __str__(self) -> str:
         return(self._name)
