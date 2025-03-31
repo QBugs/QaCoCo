@@ -46,48 +46,57 @@ class Coverage(Command):
         self.parser.add_argument('--output-matrix-file', action='store', help="Path to where the coverage matrix will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
-    def __compute_program_coverage(self, matrix, cgates):
+    def __compute_program_condition_coverage(self, matrix, cgates):
         numerator = 0
         denominator = 0
         for cgate in set(cgates):
-            eg, cg = self.__compute_eg_and_cg_of_cgate(matrix, cgate)
-            numerator += eg
-            denominator += 1 + cg
+            # Get cgate's coverage data
+            cgate_coverage_matrix = matrix[cgate]
+            self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
+            # Remove duplicates
+            cov = cgate_coverage_matrix.drop_duplicates()
+            # Compute number of conditions that have satisfied
+            num_conditions = len(cov.index)
+            # Compute number of control qubits, i.e., number of columns in the dataframe
+            num_control_qubits = len(cov.columns)
+            # Append data
+            numerator += num_conditions
+            denominator += pow(2, num_control_qubits)
+            self._log.debug("Condition coverage of %s is %s", cgate, num_conditions / pow(2, num_control_qubits))
         assert denominator > 0
 
         coverage = numerator / denominator
         assert coverage >= 0.0 and coverage <= 1.0
-        return(coverage)
+        return(numerator,denominator,coverage)
 
-    def __compute_eg_and_cg_of_cgate(self, matrix, cgate):
-        # Get cgate's coverage data
-        cgate_coverage_matrix = matrix[cgate]
-        self._log.debug(f"Coverage matrix of {cgate} is\n{cgate_coverage_matrix}")
+    def __compute_program_decision_coverage(self, matrix, cgates):
+        numerator = 0
+        denominator = 0
+        for cgate in set(cgates):
+            # Get cgate's coverage data
+            cgate_coverage_matrix = matrix[cgate]
+            self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
+            # Remove duplicates
+            cov = cgate_coverage_matrix.drop_duplicates()
+            # Compute number of control qubits, i.e., number of columns in the dataframe
+            num_control_qubits = len(cov.columns)
+            # Is the 111...111 bitstring in the slice?  If so, the true decision/branch
+            # has been covered
+            a = np.array([1] * num_control_qubits)
+            true_branch = 1 if (cov == a).all(1).any() else 0
+            # Remove the 111...111 bitstring from the slice, if any, and check whether
+            # there is any other interaction with the branch.  If so, the false decision/branch
+            # has been covered
+            false_branch = 1 if len(cov[~(cov == a).all(axis=1)].index) > 0 else 0
+            # Append data
+            numerator += (true_branch + false_branch)
+            denominator += 2
+            self._log.debug("Decision coverage of %s is %s", cgate, (true_branch + false_branch) / 2)
+        assert denominator > 0
 
-        # Collect cgates' coverages
-        row_covs = set()
-        for row in matrix.itertuples(index=False):
-            # Assuming control gates perform lazy `and` comparisons, if a control
-            # bit is zero at a certain position, the content of the bits that appear
-            # after is irrelevent.  Like in classical computing,
-            #   if condition_1 == False and condition_2 == True
-            # is exactly the same as
-            #   if condition_1 == False
-            #
-            masked_row = mask_after_first_zero(row)
-            # Convert the list to a tuple which makes it hashable (requirement to be
-            # added to a set) and save it
-            row_covs.add(tuple(masked_row))
-
-        # Compute cgate's coverage value
-        eg = len(row_covs)
-        cg = len(cgate_coverage_matrix.columns)
-        one_plus_cg = 1.0 + cg
-        cgate_coverage = eg / one_plus_cg
-        assert cgate_coverage >= 0.0 and cgate_coverage <= 1.0
-        self._log.debug(f"Coverage of {cgate} is {cgate_coverage}")
-
-        return(eg,cg)
+        coverage = numerator / denominator
+        assert coverage >= 0.0 and coverage <= 1.0
+        return(numerator,denominator,coverage)
 
     """
     Computes the Gate Branch Coverage (GBC) metric of a given (1) a quantum program
@@ -158,7 +167,7 @@ class Coverage(Command):
                 # Write component to the provided file
                 name, index, gate_index = parse_qreg_name(qreg.name)
                 component = component_name(name, index, gate_index)
-                self._log.debug(f"{component}")
+                self._log.debug("%s", component)
                 fd.write(f"{component}\n")
                 # Given that a quantum control gate, e.g., cx, ccx, etc., might have
                 # a different number of control qubits (e.g., cx has one, ccx has two),
@@ -168,7 +177,7 @@ class Coverage(Command):
         fd.close()
         number_of_components = len(cgates)
         assert number_of_components > 0
-        self._log.debug(f"{cgates}")
+        self._log.debug("%s", cgates)
 
         # Print out to the provide file, the measurements of the circuit with a
         # little tweak so that anyone could easily identify the qubits that are
@@ -183,7 +192,7 @@ class Coverage(Command):
             new_meas = meas[:number_of_components] + '|' + meas[number_of_components:]
             impr_counts[new_meas] = counts[meas]
         fd = open(output_measurements_file_path, 'w')
-        self._log.debug(f"{impr_counts}")
+        self._log.debug("%s", impr_counts)
         fd.write(f"{impr_counts}\n")
         fd.close()
         number_of_rows = len(counts)
@@ -206,10 +215,16 @@ class Coverage(Command):
         # Print out to the provided file, the computed coverage matrix
         matrix.to_csv(output_matrix_file_path, index=False, header=False)
 
-        # Compute gate branch coverage
-        coverage = self.__compute_program_coverage(matrix, cgates)
-        self._log.debug(f"Overall coverage {coverage}")
+        # Compute condition coverage
+        condition_coverage = self.__compute_program_condition_coverage(matrix, cgates)
+        self._log.debug("Overall condition coverage %s", condition_coverage)
+
+        # # Compute decision coverage
+        decision_coverage = self.__compute_program_decision_coverage(matrix, cgates)
+        self._log.debug("Overall decision coverage %s", decision_coverage)
+
         # Print out to the provided file, the computed coverage
         fd = open(output_file_path, 'w')
-        fd.write(f"{coverage}\n")
+        fd.write("num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage\n")
+        fd.write(f"{condition_coverage[0]},{condition_coverage[1]},{condition_coverage[2]},{decision_coverage[0]},{decision_coverage[1]},{decision_coverage[2]}\n")
         fd.close()
