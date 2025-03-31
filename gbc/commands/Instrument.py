@@ -93,22 +93,83 @@ class CP(GateInstrumentation):
     def __init__(self):
         super().__init__('cp')
 
+class CU(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('cu')
+
 class CU1(GateInstrumentation):
 
     def __init__(self):
         super().__init__('cu1')
+
+class CU3(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('cu3')
 
 class CCX(GateInstrumentation):
 
     def __init__(self):
         super().__init__('ccx')
 
+class MCX(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('mcx')
+
+class C3SX(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('c3sx')
+
+class C3X(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('c3x')
+
+class C4X(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('c4x')
+
+class CCZ(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('ccz')
+
+class CS(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('cs')
+
+class CSDG(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('csdg')
+
+class CSX(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('csx')
+
+class DCX(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('dcx')
+
+class RC3X(GateInstrumentation):
+
+    def __init__(self):
+        super().__init__('rc3x')
+
 class Instrument(Command):
 
     def __init__(self):
         super().__init__('instrument')
         self._gates_to_be_instrumented = [
-            CX(), CY(), CZ(), CH(), CRZ(), CRX(), CRY(), CP(), CU1(), CCX()
+            CX(), CY(), CZ(), CH(), CRZ(), CRX(), CRY(), CP(), CU(), CU1(), CU3(), CCX(), MCX(),
+            C3SX(), C3X(), C4X(), CCZ(), CS(), CSDG(), CSX(), DCX(), RC3X()
         ]
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
