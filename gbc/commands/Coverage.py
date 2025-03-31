@@ -4,7 +4,6 @@ import argparse
 import pathlib
 import pandas as pd
 import numpy as np
-import prettytable as pt
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
 from qiskit import transpile
