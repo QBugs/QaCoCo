@@ -47,11 +47,11 @@ class Coverage(Command):
         self.parser.add_argument('--output-matrix-file', action='store', help="Path to where the coverage matrix will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
-    def __compute_program_coverage(self, matrix, cgates_indexes):
+    def __compute_program_coverage(self, matrix, cgates):
         numerator = 0
         denominator = 0
-        for cgate in cgates_indexes:
-            eg, cg = self.__compute_eg_and_cg_of_cgate(matrix, cgates_indexes[cgate], cgate)
+        for cgate in set(cgates):
+            eg, cg = self.__compute_eg_and_cg_of_cgate(matrix, cgate)
             numerator += eg
             denominator += 1 + cg
         assert denominator > 0
@@ -60,16 +60,14 @@ class Coverage(Command):
         assert coverage >= 0.0 and coverage <= 1.0
         return(coverage)
 
-    def __compute_eg_and_cg_of_cgate(self, matrix, indexes, cgate):
-        # Find cgate's coverage data
-        begin = indexes[0] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
-        end = indexes[-1] - 1 # decrement by one as indexes are 1-based and matrix is 0-based
-        cgate_coverage_matrix = slice(matrix, begin, end)
-        self._log.debug(f"Coverage matrix of {cgate} is {cgate_coverage_matrix}")
+    def __compute_eg_and_cg_of_cgate(self, matrix, cgate):
+        # Get cgate's coverage data
+        cgate_coverage_matrix = matrix[cgate]
+        self._log.debug(f"Coverage matrix of {cgate} is\n{cgate_coverage_matrix}")
 
         # Collect cgates' coverages
         row_covs = set()
-        for row in cgate_coverage_matrix:
+        for row in matrix.itertuples(index=False):
             # Assuming control gates perform lazy `and` comparisons, if a control
             # bit is zero at a certain position, the content of the bits that appear
             # after is irrelevent.  Like in classical computing,
@@ -84,7 +82,7 @@ class Coverage(Command):
 
         # Compute cgate's coverage value
         eg = len(row_covs)
-        cg = len(indexes)
+        cg = len(cgate_coverage_matrix.columns)
         one_plus_cg = 1.0 + cg
         cgate_coverage = eg / one_plus_cg
         assert cgate_coverage >= 0.0 and cgate_coverage <= 1.0
@@ -156,7 +154,7 @@ class Coverage(Command):
         # and for which coverage would be computed
         fd = open(output_components_file_path, 'w')
         number_of_components = 0
-        cgates_indexes = {}
+        cgates = []
         for i, qreg in enumerate(qc.qregs):
             if bool(PATTERN_INSTRUMENT_GATE.match(qreg.name)) == True:
                 # Increment counter, useful for later computations
@@ -170,13 +168,10 @@ class Coverage(Command):
                 # a different number of control qubits (e.g., cx has one, ccx has two),
                 # we must keep the location of such control qubits to compute coverage
                 cgates_name = "{}{}{}".format(name, GATE_NAME_SEPARATOR, index)
-                if cgates_name in cgates_indexes:
-                    cgates_indexes[cgates_name].append(i)
-                else:
-                    cgates_indexes[cgates_name] = [i]
+                cgates.append(cgates_name)
         fd.close()
         assert number_of_components > 0
-        self._log.debug(f"{cgates_indexes}")
+        self._log.debug(f"{cgates}")
 
         # Print out to the provide file, the measurements of the circuit with a
         # little tweak so that anyone could easily identify the qubits that are
@@ -195,30 +190,25 @@ class Coverage(Command):
         fd.write(f"{impr_counts}\n")
         fd.close()
 
-        # Compute coverage matrix
-        matrix = []
-        for meas in counts:
+        # Compute coverage matrix, using a mix of NumPy and Pandas for speed
+        matrix = np.zeros((len(counts), len(cgates)), dtype=int) # Preallocate a NumPy array
+        for i, meas in enumerate(counts):
             # Get quantum registers that hold instrumentation data as a bitstring
             qregs_as_bitstring = meas[:number_of_components]
-            # Convert it to a list of chars
-            qregs_as_list_chart = list(qregs_as_bitstring)
             # Revert it, as the qregs are measured in opposite order
-            qregs_as_list_chart.reverse()
+            qregs_as_bitstring = qregs_as_bitstring[::-1]
             # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
-            qregs_as_list_int = list(map(int, qregs_as_list_chart))
-            # Save it
-            matrix.append(qregs_as_list_int)
-        self._log.debug(f"Coverage matrix {matrix}")
+            qregs_as_list_int = [int(qubit) for qubit in qregs_as_bitstring]
+            # Append it
+            matrix[i] = qregs_as_list_int
+        # Convert matrix to Pandas' dataframe, so that we have named columns
+        matrix = pd.DataFrame(matrix, columns=cgates)
+        self._log.debug(f"Coverage matrix\n{matrix}")
         # Print out to the provided file, the computed coverage matrix
-        p = pt.PrettyTable()
-        p.add_rows(matrix)
-        fd = open(output_matrix_file_path, 'w')
-        matrix_str = p.get_string(header=False, border=False, padding_width=0)
-        fd.write(f"{matrix_str}\n")
-        fd.close()
+        matrix.to_csv(output_matrix_file_path, index=False, header=False)
 
         # Compute gate branch coverage
-        coverage = self.__compute_program_coverage(matrix, cgates_indexes)
+        coverage = self.__compute_program_coverage(matrix, cgates)
         self._log.debug(f"Overall coverage {coverage}")
         # Print out to the provided file, the computed coverage
         fd = open(output_file_path, 'w')

@@ -17,12 +17,6 @@ def component_name(name: str, index: int, gate_index: int) -> str:
     assert bool(PATTERN_COMPONENT_NAME.match(component_name)) == True
     return(component_name)
 
-def slice(matrix, x: int, y: int):
-    if x == y:
-        return [[row[x]] for row in matrix]
-    start, end = sorted((x, y))
-    return([row[start:end+1] for row in matrix])
-
 def mask_after_first_zero(lst: list) -> list:
     masked = []
     found_zero = False
