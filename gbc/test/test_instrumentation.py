@@ -34,31 +34,31 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
         os.remove(tmp_file_path)
 
 def test_cx_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.qasm')
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.qasm')
 
 def test_cp_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-cp.qasm', 'example-instrumented-by-cp.qasm')
+    aux(GateInstrumentation(['cp']), 'example-to-be-instrumented-by-cp.qasm', 'example-instrumented-by-cp.qasm')
 
 def test_cy_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-cy.qasm', 'example-instrumented-by-cy.qasm')
+    aux(GateInstrumentation(['cy']), 'example-to-be-instrumented-by-cy.qasm', 'example-instrumented-by-cy.qasm')
 
 def test_cz_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-cz.qasm', 'example-instrumented-by-cz.qasm')
+    aux(GateInstrumentation(['cz']), 'example-to-be-instrumented-by-cz.qasm', 'example-instrumented-by-cz.qasm')
 
 def test_ch_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-ch.qasm', 'example-instrumented-by-ch.qasm')
+    aux(GateInstrumentation(['ch']), 'example-to-be-instrumented-by-ch.qasm', 'example-instrumented-by-ch.qasm')
 
 def test_crx_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-crx.qasm', 'example-instrumented-by-crx.qasm')
+    aux(GateInstrumentation(['crx']), 'example-to-be-instrumented-by-crx.qasm', 'example-instrumented-by-crx.qasm')
 
 def test_cry_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-cry.qasm', 'example-instrumented-by-cry.qasm')
+    aux(GateInstrumentation(['cry']), 'example-to-be-instrumented-by-cry.qasm', 'example-instrumented-by-cry.qasm')
 
 def test_crz_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.qasm')
+    aux(GateInstrumentation(['crz']), 'example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.qasm')
 
 def test_cu1_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.qasm')
+    aux(GateInstrumentation(['cu1']), 'example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.qasm')
 
 def test_ccx_instrumentation():
-    aux(GateInstrumentation(), 'example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm')
+    aux(GateInstrumentation(['ccx']), 'example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm')

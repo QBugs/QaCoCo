@@ -13,13 +13,8 @@ from ..util import *
 
 class GateInstrumentation:
 
-    def __init__(self):
-        self._gates_instrumentable = [
-            CXGate().name, CYGate().name, CZGate().name, CHGate().name, CRZGate(0).name, CRXGate(0).name, CRYGate(0).name, CPhaseGate(0).name,
-            CUGate(0, 0, 0, 0), CU1Gate(0).name, CU3Gate(0, 0, 0).name, CCXGate().name, MCXGate(1).name,
-            C3SXGate().name, C3XGate().name, C4XGate().name, CCZGate().name, CSGate().name, CSdgGate().name, CSXGate().name, DCXGate().name,
-            RC3XGate().name
-        ]
+    def __init__(self, _gates_instrumentable: list):
+        self._gates_instrumentable = _gates_instrumentable
         self._log = logging.getLogger(__file__)
 
     """
@@ -63,6 +58,12 @@ class GateInstrumentation:
 class Instrument(Command):
 
     def __init__(self):
+        self._gates_instrumentable = [
+            CXGate().name, CYGate().name, CZGate().name, CHGate().name, CRZGate(0).name, CRXGate(0).name, CRYGate(0).name, CPhaseGate(0).name,
+            CUGate(0, 0, 0, 0), CU1Gate(0).name, CU3Gate(0, 0, 0).name, CCXGate().name, MCXGate(1).name,
+            C3SXGate().name, C3XGate().name, C4XGate().name, CCZGate().name, CSGate().name, CSdgGate().name, CSXGate().name, DCXGate().name,
+            RC3XGate().name
+        ]
         super().__init__('instrument')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
@@ -87,7 +88,7 @@ class Instrument(Command):
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
         # Instrument it
-        GateInstrumentation().apply(qc)
+        GateInstrumentation(self._gates_instrumentable).apply(qc)
         self._log.debug("Instrumented circuit:\n%s", lambda: qc.draw())
 
         # Write the instrumented code to the provided output file
