@@ -5,111 +5,66 @@ import pathlib
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit import QuantumCircuit, QuantumRegister
-from qiskit.circuit import Qubit
-from qiskit.circuit.library import CXGate
+from qiskit.circuit import Qubit, CircuitInstruction, Instruction
+from qiskit.circuit.library import *
 
 from .Command import *
 from ..util import *
 
 class GateInstrumentation:
 
-    def __init__(self, name: str):
-        self._name = name
+    def __init__(self, _gates_instrumentable: list):
+        self._gates_instrumentable = _gates_instrumentable
         self._log = logging.getLogger(__file__)
-
-    @property
-    def name(self) -> str:
-        return(self._name)
-
-    @property
-    def index(self) -> int:
-        return(self.index)
 
     """
     :param qc: QuantumCircuit object to apply the instrumentation.
     :return: None. The circuit is modified in place.
     """
     def apply(self, qc: QuantumCircuit) -> None:
-        num_additions = 0
-        for i, instruction in enumerate(list(qc.data)):
-            self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
-            if instruction.operation.name == self._name:
+        # Create temporary array to build the instrumented quantum circuit incrementally
+        new_qc_data = []
+        for i, instruction in enumerate(qc.data):
+            self._log.debug("%s %s %s", str(i), instruction.operation.name, str([qc.find_bit(q).index for q in instruction.qubits]))
+            # Append original gate to the temporary array
+            new_qc_data.append(qc.data[i])
+            # Is instruction one of which we aim to instrument?
+            if instruction.operation.name in self._gates_instrumentable:
                 for j in range(len(instruction.qubits) - 1):
                     # Create new a quantum register
-                    qreg_name = build_qreg_name(self._name, i, j)
+                    qreg_name = build_qreg_name(instruction.operation.name, i, j)
                     qreg = QuantumRegister(1, qreg_name)
                     qubit = Qubit(qreg, 0)
                     # Append the new quantum register to the quantum circuit under instrumentation
                     qc.add_bits([qubit])
                     qc.add_register(qreg)
-                    # Create a temporary copy of the quantum circuit under instrumentation
-                    temp_circuit = qc.copy_empty_like()
-                    # Create and append a new CX gate in the temporary circuit
-                    temp_circuit.append(CXGate(), [instruction.qubits[j], qubit])
-                    # Inject the temporary circuit in the quantum circuit under instrumentation
-                    qc.data = qc.data[:num_additions+i+1] + temp_circuit.data + qc.data[num_additions+i+1:]
-                    num_additions += len(temp_circuit.data)
+                    # Create a new CXGate for instrumentation purposes
+                    new_instruction = CircuitInstruction(
+                        operation=Instruction(
+                            name=CXGate().name,
+                            num_qubits=2,
+                            num_clbits=0,
+                            params=[]
+                        ),
+                        qubits=[instruction.qubits[j], qubit],
+                        clbits=[],
+                    )
+                    # Append instrumented gate to the temporary array
+                    new_qc_data.append(new_instruction)
 
-    def __str__(self) -> str:
-        return(self._name)
-
-class CX(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('cx')
-
-class CY(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('cy')
-
-class CZ(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('cz')
-
-class CH(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('ch')
-
-class CRZ(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('crz')
-
-class CRX(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('crx')
-
-class CRY(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('cry')
-
-class CP(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('cp')
-
-class CU1(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('cu1')
-
-class CCX(GateInstrumentation):
-
-    def __init__(self):
-        super().__init__('ccx')
+        # Replace quantum circuit's gates with the temporary array which includes original and instrumented gates
+        qc.data = new_qc_data
 
 class Instrument(Command):
 
     def __init__(self):
-        super().__init__('instrument')
-        self._gates_to_be_instrumented = [
-            CX(), CY(), CZ(), CH(), CRZ(), CRX(), CRY(), CP(), CU1(), CCX()
+        self._gates_instrumentable = [
+            CXGate().name, CYGate().name, CZGate().name, CHGate().name, CRZGate(0).name, CRXGate(0).name, CRYGate(0).name, CPhaseGate(0).name,
+            CUGate(0, 0, 0, 0), CU1Gate(0).name, CU3Gate(0, 0, 0).name, CCXGate().name, MCXGate(1).name,
+            C3SXGate().name, C3XGate().name, C4XGate().name, CCZGate().name, CSGate().name, CSdgGate().name, CSXGate().name, DCXGate().name,
+            RC3XGate().name
         ]
+        super().__init__('instrument')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
         self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in QASM)')
@@ -122,7 +77,7 @@ class Instrument(Command):
     code to the provided output file.
     """
     def __call__(self, args: argparse.Namespace):
-        self._log.debug(f"Executing {self}")
+        self._log.debug("Executing %s", self.name)
 
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
@@ -130,13 +85,12 @@ class Instrument(Command):
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
-        self._log.debug(f"Loaded circuit:\n{qc.draw()}")
+        self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
-        for gate_to_be_instrumented in self._gates_to_be_instrumented:
-            self._log.debug(f"Instrumenting {gate_to_be_instrumented} gate")
-            gate_to_be_instrumented.apply(qc)
-            self._log.debug(f"Instrumented circuit:\n{qc.draw()}")
+        # Instrument it
+        GateInstrumentation(self._gates_instrumentable).apply(qc)
+        self._log.debug("Instrumented circuit:\n%s", lambda: qc.draw())
 
         # Write the instrumented code to the provided output file
-        self._log.debug(f"Writting the instrumented circuit to {output_file_path}")
+        self._log.debug("Writting the instrumented circuit to %s", output_file_path)
         dump(qc, output_file_path)

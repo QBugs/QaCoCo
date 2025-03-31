@@ -7,6 +7,14 @@ import sys
 from .__version__ import __version__
 from .commands import Instrument, Coverage
 
+class LazyLogger(logging.Logger):
+
+    # Override debug function
+    def debug(self, msg, *args, **kwargs):
+        if self.isEnabledFor(logging.DEBUG):
+            args = [fn() if callable(fn) else fn for fn in args]
+            super().debug(msg, *args, **kwargs)
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point for the CLI of the GBC tool.
 
@@ -21,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
         An integer representing the success of the program run. 0 means
         success, all non-zero exit codes indicate errors.
     """
+
+    # Set the logger class
+    logging.setLoggerClass(LazyLogger)
 
     # Top-level parser
     parser = argparse.ArgumentParser(prog='gbc', description='Gate Branch Coverage (GBC), a new metric tailored for quantum programs to measure the coverage of controlled-type gates branches.')
