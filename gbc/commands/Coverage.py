@@ -53,7 +53,7 @@ class Coverage(Command):
     provided output file the computed metric value.
     """
     def __call__(self, args: argparse.Namespace):
-        self._log.debug(f"Executing {self}")
+        self._log.debug("Executing %s", self.name)
 
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
@@ -67,7 +67,7 @@ class Coverage(Command):
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
-        self._log.debug(f"Loaded circuit:\n{qc.draw()}")
+        self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
         # Remove measures at the end of the circuit, if any
         qc.remove_final_measurements()
@@ -75,7 +75,7 @@ class Coverage(Command):
         if input_statevector_file_path is not None:
             # Load input state vector values
             df = pd.read_csv(input_statevector_file_path)
-            self._log.debug(f"Loaded input state vector:\n{df}")
+            self._log.debug("Loaded input state vector:\n%s", lambda: str(df))
             assert len(df.index) == 1
             statevector = normalize_statevector(df.iloc[0].values.flatten().tolist())
 
@@ -88,7 +88,7 @@ class Coverage(Command):
 
         # Measure all qubits
         qc.measure_all()
-        self._log.debug(f"Circuit that is going to be executed:\n{qc.draw()}")
+        self._log.debug("Circuit that is going to be executed:\n%s", lambda: qc.draw())
 
         # Run circuit on the simulator
         # Initialize simulator
@@ -99,13 +99,13 @@ class Coverage(Command):
 
         # Run multiple shots at once
         result = simulator.run(transpiled_circuit, shots=1000, seed_simulator=SEED).result()
-        self._log.debug(f"Result: {result}")
+        self._log.debug("Result: %s", result)
 
         # Get measurement results, i.e., counts
         counts = result.get_counts()
         # Sort counts by qubit id, in case they are not sorted
         counts = dict(sorted(counts.items()))
-        self._log.info(f"Counts: {counts}")
+        self._log.debug("Counts: %s", counts)
 
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed

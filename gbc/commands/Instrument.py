@@ -30,7 +30,7 @@ class GateInstrumentation:
         # Create temporary array to build the instrumented quantum circuit incrementally
         new_qc_data = []
         for i, instruction in enumerate(qc.data):
-            self._log.debug(str(i) + ' ' + instruction.operation.name + ' ' + str([qc.find_bit(q).index for q in instruction.qubits]))
+            self._log.debug("%s %s %s", str(i), instruction.operation.name, str([qc.find_bit(q).index for q in instruction.qubits]))
             # Append original gate to the temporary array
             new_qc_data.append(qc.data[i])
             # Is instruction one of which we aim to instrument?
@@ -76,7 +76,7 @@ class Instrument(Command):
     code to the provided output file.
     """
     def __call__(self, args: argparse.Namespace):
-        self._log.debug(f"Executing {self}")
+        self._log.debug("Executing %s", self.name)
 
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
@@ -84,10 +84,12 @@ class Instrument(Command):
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
-        self._log.debug(f"Loaded circuit:\n{qc.draw()}")
+        self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
+        # Instrument it
         GateInstrumentation().apply(qc)
+        self._log.debug("Instrumented circuit:\n%s", lambda: qc.draw())
 
         # Write the instrumented code to the provided output file
-        self._log.debug(f"Writting the instrumented circuit to {output_file_path}")
+        self._log.debug("Writting the instrumented circuit to %s", output_file_path)
         dump(qc, output_file_path)
