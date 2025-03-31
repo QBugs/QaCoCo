@@ -155,7 +155,7 @@ class Coverage(Command):
         fd = open(output_components_file_path, 'w')
         number_of_components = 0
         cgates = []
-        for i, qreg in enumerate(qc.qregs):
+        for qreg in qc.qregs:
             if bool(PATTERN_INSTRUMENT_GATE.match(qreg.name)) == True:
                 # Increment counter, useful for later computations
                 number_of_components += 1
