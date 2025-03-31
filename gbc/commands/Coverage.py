@@ -153,12 +153,9 @@ class Coverage(Command):
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed
         fd = open(output_components_file_path, 'w')
-        number_of_components = 0
         cgates = []
         for qreg in qc.qregs:
             if bool(PATTERN_INSTRUMENT_GATE.match(qreg.name)) == True:
-                # Increment counter, useful for later computations
-                number_of_components += 1
                 # Write component to the provided file
                 name, index, gate_index = parse_qreg_name(qreg.name)
                 component = component_name(name, index, gate_index)
@@ -170,6 +167,7 @@ class Coverage(Command):
                 cgates_name = "{}{}{}".format(name, GATE_NAME_SEPARATOR, index)
                 cgates.append(cgates_name)
         fd.close()
+        number_of_components = len(cgates)
         assert number_of_components > 0
         self._log.debug(f"{cgates}")
 
@@ -189,9 +187,11 @@ class Coverage(Command):
         self._log.debug(f"{impr_counts}")
         fd.write(f"{impr_counts}\n")
         fd.close()
+        number_of_rows = len(counts)
+        assert number_of_rows > 0
 
         # Compute coverage matrix, using a mix of NumPy and Pandas for speed
-        matrix = np.zeros((len(counts), len(cgates)), dtype=int) # Preallocate a NumPy array
+        matrix = np.zeros((number_of_rows, number_of_components), dtype=int) # Preallocate a NumPy array
         for i, meas in enumerate(counts):
             # Get quantum registers that hold instrumentation data as a bitstring
             qregs_as_bitstring = meas[:number_of_components]
