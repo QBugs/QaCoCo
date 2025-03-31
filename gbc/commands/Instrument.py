@@ -87,8 +87,6 @@ class Instrument(Command):
         self._log.debug(f"Loaded circuit:\n{qc.draw()}")
 
         GateInstrumentation().apply(qc)
-        #qc.draw()
-        #self._log.debug("instrumented circuit %s", qc.draw())
 
         # Write the instrumented code to the provided output file
         self._log.debug(f"Writting the instrumented circuit to {output_file_path}")
