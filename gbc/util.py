@@ -16,15 +16,3 @@ def component_name(name: str, index: int, gate_index: int) -> str:
     component_name = "{}{}{}{}{}".format(name, GATE_NAME_SEPARATOR, index, GATE_INDEX_SEPARATOR, gate_index)
     assert bool(PATTERN_COMPONENT_NAME.match(component_name)) == True
     return(component_name)
-
-def mask_after_first_zero(lst: list) -> list:
-    masked = []
-    found_zero = False
-    for val in lst:
-        if found_zero:
-            masked.append('?')
-        else:
-            masked.append(val)
-            if val == 0:
-                found_zero = True
-    return(masked)
