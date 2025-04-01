@@ -213,7 +213,7 @@ class Coverage(Command):
         matrix = pd.DataFrame(matrix, columns=cgates)
         self._log.debug(f"Coverage matrix\n{matrix}")
         # Print out to the provided file, the computed coverage matrix
-        matrix.to_csv(output_matrix_file_path, index=False, header=False)
+        matrix.to_csv(output_matrix_file_path, sep=' ', index=False, header=False)
 
         # Compute condition coverage
         condition_coverage = self.__compute_program_condition_coverage(matrix, cgates)
