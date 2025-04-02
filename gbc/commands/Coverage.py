@@ -149,7 +149,8 @@ class Coverage(Command):
         transpiled_circuit = transpile(qc, simulator, seed_transpiler=SEED)
 
         # Run multiple shots at once
-        result = simulator.run(transpiled_circuit, shots=1000, seed_simulator=SEED).result()
+        number_of_shots=1000
+        result = simulator.run(transpiled_circuit, shots=number_of_shots, seed_simulator=SEED).result()
         self._log.debug("Result: %s", result)
 
         # Get measurement results, i.e., counts
@@ -199,7 +200,9 @@ class Coverage(Command):
         assert number_of_rows > 0
 
         # Compute coverage matrix, using a mix of NumPy and Pandas for speed
-        matrix = np.zeros((number_of_rows, number_of_components), dtype=int) # Preallocate a NumPy array
+        columns = cgates + ['probability']
+        number_of_columns = len(columns)
+        matrix = np.zeros((number_of_rows, number_of_columns), dtype=float) # Preallocate a NumPy array
         for i, meas in enumerate(counts):
             # Get quantum registers that hold instrumentation data as a bitstring
             qregs_as_bitstring = meas[:number_of_components]
@@ -207,10 +210,12 @@ class Coverage(Command):
             qregs_as_bitstring = qregs_as_bitstring[::-1]
             # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
             qregs_as_list_int = [int(qubit) for qubit in qregs_as_bitstring]
-            # Append it
-            matrix[i] = qregs_as_list_int
+            # Compute probability
+            probability = counts[meas] / number_of_shots
+            # Append coverage and probability
+            matrix[i] = qregs_as_list_int + [probability]
         # Convert matrix to Pandas' dataframe, so that we have named columns
-        matrix = pd.DataFrame(matrix, columns=cgates)
+        matrix = pd.DataFrame(matrix, columns=columns)
         self._log.debug(f"Coverage matrix\n{matrix}")
         # Print out to the provided file, the computed coverage matrix
         matrix.to_csv(output_matrix_file_path, sep=' ', index=False, header=False)
