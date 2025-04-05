@@ -89,6 +89,11 @@ class Instrument(Command):
 
         # Instrument it
         GateInstrumentation(self._gates_instrumentable).apply(qc)
+        # Remove measures at the end of the circuit, if any
+        qc.remove_final_measurements()
+        # Measure all qubits, including the new ones added by the instrumentation
+        qc.measure_all()
+        # Print out instrumented circuit
         self._log.debug("Instrumented circuit:\n%s", lambda: qc.draw())
 
         # Write the instrumented code to the provided output file
