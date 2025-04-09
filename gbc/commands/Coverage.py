@@ -51,7 +51,7 @@ class Coverage(Command):
         denominator = 0
         for cgate in set(cgates):
             # Get cgate's coverage data
-            cgate_coverage_matrix = matrix[cgate]
+            cgate_coverage_matrix = matrix.loc[:, matrix.columns == cgate]
             self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
             # Remove duplicates
             cov = cgate_coverage_matrix.drop_duplicates()
@@ -74,7 +74,7 @@ class Coverage(Command):
         denominator = 0
         for cgate in set(cgates):
             # Get cgate's coverage data
-            cgate_coverage_matrix = matrix[cgate]
+            cgate_coverage_matrix = matrix.loc[:, matrix.columns == cgate]
             self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
             # Remove duplicates
             cov = cgate_coverage_matrix.drop_duplicates()
