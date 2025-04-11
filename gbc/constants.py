@@ -2,8 +2,10 @@
 
 import re
 
-PREFIX_INSTRUMENT_GATE = 'qreg_for_'
-PATTERN_INSTRUMENT_GATE = re.compile('^{}([a-z]*[0-9]*)_([0-9]+)_([0-9]+)$'.format(PREFIX_INSTRUMENT_GATE))
+NAME_INJECTED_CREG = 'qreg_for_instr'
+
+PREFIX_INJECTED_CREG = 'reg_for'
+PATTERN_CREG_INSTRUMENT = re.compile('^{}_([a-z]*[0-9]*)_([0-9]+)_([0-9]+)$'.format(PREFIX_INJECTED_CREG))
 
 GATE_NAME_SEPARATOR = ':'
 GATE_INDEX_SEPARATOR = '#'
