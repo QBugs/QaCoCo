@@ -17,20 +17,6 @@ from ..util import *
 
 SEED: int = 0
 
-def normalize_statevector(statevector: list) -> np.ndarray:
-    """
-    Normalize a given statevector to ensure the total probability sums to 1.
-
-    :param statevector: List representing a non-normalized statevector.
-    :return: Normalized statevector as a NumPy array.
-    """
-    # Convert input to a NumPy array
-    psi = np.array(statevector)
-    # Calculate the norm of the statevector
-    norm = np.linalg.norm(psi)
-    # Normalize the statevector
-    return(psi / norm)
-
 class Coverage(Command):
 
     def __init__(self):
@@ -39,7 +25,7 @@ class Coverage(Command):
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
         self.parser = subparsers.add_parser('coverage', help="Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its input state vector, if any")
         self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
-        self.parser.add_argument('--input-statevector-file', '-p', action='store', help="Path to a file with the input state vector to initialize the quantum circuit (by default, the circuit is either initialized with a default input state vector, i.e., |00 ··· 0⟩, or any state vector defined within the circuit itself)", required=False, type=pathlib.Path)
+        self.parser.add_argument('--input-data-file', '-p', action='store', help="Path to a file with the input data (as a quantum circuit in QASM format) to initialize the quantum circuit (by default, the circuit is either initialized with a default input state vector, i.e., |00 ··· 0⟩, or any data defined within the circuit itself)", required=False, type=pathlib.Path)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-components-file', action='store', help="Path to where the set of instrumented components will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements will be written", required=True, type=pathlib.Path)
@@ -108,9 +94,9 @@ class Coverage(Command):
 
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
-        input_statevector_file_path: str = None
-        if args.input_statevector_file is not None:
-            input_statevector_file_path: str = args.input_statevector_file.as_posix()
+        input_data_file_path: str = None
+        if args.input_data_file is not None:
+            input_data_file_path: str = args.input_data_file.as_posix()
         output_file_path: str = args.output_file.as_posix()
         output_components_file_path: str = args.output_components_file.as_posix()
         output_measurements_file_path: str = args.output_measurements_file.as_posix()
@@ -123,19 +109,18 @@ class Coverage(Command):
         # Remove measures at the end of the circuit, if any
         qc.remove_final_measurements()
 
-        if input_statevector_file_path is not None:
-            # Load input state vector values
-            df = pd.read_csv(input_statevector_file_path)
-            self._log.debug("Loaded input state vector:\n%s", lambda: str(df))
-            assert len(df.index) == 1
-            statevector = normalize_statevector(df.iloc[0].values.flatten().tolist())
+        if input_data_file_path is not None:
+            # Load input data
+            input_data_qc = load(filename=input_data_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+            # Remove measures at the end of the circuit, if any
+            input_data_qc.remove_final_measurements()
+            self._log.debug("Input data:\n%s", lambda: input_data_qc.draw())
 
-            # Prepend an `initialize` instruction
-            qc.data = [CircuitInstruction(
-                        operation=Initialize(statevector),
-                        qubits=qc.qubits,
-                        clbits=qc.clbits,
-                       )] + qc.data
+            # Prepend the input data
+            data = []
+            data.extend(input_data_qc.data)
+            data.extend(qc.data)
+            qc.data = data
 
         # Measure all qubits
         qc.measure_all()
