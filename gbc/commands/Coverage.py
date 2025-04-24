@@ -115,7 +115,7 @@ class Coverage(Command):
             # Remove measures at the end of the circuit, if any
             input_data_qc.remove_final_measurements()
             self._log.debug("Input data:\n%s", lambda: input_data_qc.draw())
-            # Prepend the input circut to the circuit under test
+            # Prepend the input circuit to the circuit under test
             qc.compose(input_data_qc, front=True, inplace=True)
 
         # Measure all qubits
