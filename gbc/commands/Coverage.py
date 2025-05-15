@@ -122,6 +122,7 @@ class Coverage(Command):
         qc.measure_all()
         self._log.debug("Circuit that is going to be executed:\n%s", lambda: qc.draw())
 
+
         # Run circuit on the simulator
         # Initialize simulator
         simulator = AerSimulator(seed_simulator=SEED)
@@ -138,16 +139,18 @@ class Coverage(Command):
         counts = result.get_counts()
         # Sort counts by qubit id, in case they are not sorted
         counts = dict(sorted(counts.items()))
+        # Remove any space in any key
+        counts = {key.replace(' ', ''): value for key, value in counts.items()}
         self._log.debug("Counts: %s", counts)
 
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed
         fd = open(output_components_file_path, 'w')
         cgates = []
-        for qreg in qc.qregs:
-            if bool(PATTERN_INSTRUMENT_GATE.match(qreg.name)) == True:
+        for creg in qc.cregs:
+            if bool(PATTERN_CREG_INSTRUMENT.match(creg.name)) == True:
                 # Write component to the provided file
-                name, index, gate_index = parse_qreg_name(qreg.name)
+                name, index, gate_index = parse_creg_name(creg.name)
                 component = component_name(name, index, gate_index)
                 self._log.debug("%s", component)
                 fd.write(f"{component}\n")
