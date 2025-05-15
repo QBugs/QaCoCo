@@ -106,19 +106,21 @@ class Coverage(Command):
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
-        if input_statevector_file_path is not None:
-            # Load input state vector values
-            df = pd.read_csv(input_statevector_file_path)
-            self._log.debug("Loaded input state vector:\n%s", lambda: str(df))
-            assert len(df.index) == 1
-            statevector = normalize_statevector(df.iloc[0].values.flatten().tolist())
+        # Remove measures at the end of the circuit, if any
+        qc.remove_final_measurements()
 
-            # Prepend an `initialize` instruction
-            qc.data = [CircuitInstruction(
-                        operation=Initialize(statevector),
-                        qubits=qc.qubits,
-                        clbits=qc.clbits,
-                       )] + qc.data
+        if input_data_file_path is not None:
+            # Load input data
+            input_data_qc = load(filename=input_data_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+            # Remove measures at the end of the circuit, if any
+            input_data_qc.remove_final_measurements()
+            self._log.debug("Input data:\n%s", lambda: input_data_qc.draw())
+            # Prepend the input circuit to the circuit under test
+            qc.compose(input_data_qc, front=True, inplace=True)
+
+        # Measure all qubits
+        qc.measure_all()
+        self._log.debug("Circuit that is going to be executed:\n%s", lambda: qc.draw())
 
 
         # Run circuit on the simulator
