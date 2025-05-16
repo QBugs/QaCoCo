@@ -2,6 +2,7 @@
 
 import argparse
 import pathlib
+import random
 import pandas as pd
 import numpy as np
 
@@ -15,8 +16,6 @@ from .Command import *
 from ..constants import *
 from ..util import *
 
-SEED: int = 0
-
 class Coverage(Command):
 
     def __init__(self):
@@ -26,6 +25,8 @@ class Coverage(Command):
         self.parser = subparsers.add_parser('coverage', help="Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its input state vector, if any")
         self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
         self.parser.add_argument('--input-data-file', '-p', action='store', help="Path to a file with the input data (as a quantum circuit in QASM format) to initialize the quantum circuit (by default, the circuit is either initialized with a default input state vector, i.e., |00 ··· 0⟩, or any data defined within the circuit itself)", required=False, type=pathlib.Path)
+        self.parser.add_argument('--num-shots', help='Number of shots', required=False, nargs='?', type=int, const=1024)
+        self.parser.add_argument('--seed', help='Seed used by the simulator', required=False, nargs='?', type=int, const=0)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-components-file', action='store', help="Path to where the set of instrumented components will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements will be written", required=True, type=pathlib.Path)
@@ -97,10 +98,19 @@ class Coverage(Command):
         input_data_file_path: str = None
         if args.input_data_file is not None:
             input_data_file_path: str = args.input_data_file.as_posix()
+        num_shots: int = args.num_shots
+        seed: int = args.seed
         output_file_path: str = args.output_file.as_posix()
         output_components_file_path: str = args.output_components_file.as_posix()
         output_measurements_file_path: str = args.output_measurements_file.as_posix()
         output_matrix_file_path: str = args.output_matrix_file.as_posix()
+
+        # Set environment-level seed (affects Python's hash functions)
+        os.environ['PYTHONHASHSEED'] = str(seed)
+        # Set seed for Python's random module
+        random.seed(seed)
+        # Set seed for NumPy
+        np.random.seed(seed)
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
@@ -125,14 +135,13 @@ class Coverage(Command):
 
         # Run circuit on the simulator
         # Initialize simulator
-        simulator = AerSimulator(seed_simulator=SEED)
+        simulator = AerSimulator(seed_simulator=seed)
 
         # Transpile the circuit for the backend (a quantum simulator or an actual device)
-        transpiled_circuit = transpile(qc, simulator, seed_transpiler=SEED)
+        transpiled_circuit = transpile(qc, simulator, seed_transpiler=seed)
 
         # Run multiple shots at once
-        number_of_shots=1000
-        result = simulator.run(transpiled_circuit, shots=number_of_shots, seed_simulator=SEED).result()
+        result = simulator.run(transpiled_circuit, shots=num_shots, seed_simulator=seed).result()
         self._log.debug("Result: %s", result)
 
         # Get measurement results, i.e., counts
