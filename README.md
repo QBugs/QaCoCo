@@ -74,7 +74,7 @@ then run `gbc --version` to assess whether the installation finished successfull
 ## Command-line arguments
 
 ```
-Usage: gbc [-h] [--version] [--quiet] [--debug] {instrument,coverage} ...
+usage: gbc [-h] [--version] [--quiet] [--debug] {instrument,coverage} ...
 
 options:
   -h, --help            show this help message and exit
@@ -85,7 +85,7 @@ options:
 Commands:
   {instrument,coverage}
     instrument          Instrument a given a quantum program (written in QASM)
-    coverage            Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its initialization values
+    coverage            Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its input state vector, if any
 ```
 
 ### `instrument` command
@@ -95,25 +95,36 @@ usage: gbc instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE
 
 options:
   -h, --help            show this help message and exit
-  --input-file, -i INPUT_FILE
+  --input-file INPUT_FILE, -i INPUT_FILE
                         Path to a quantum program (written in QASM)
-  --output-file, -o OUTPUT_FILE
+  --output-file OUTPUT_FILE, -o OUTPUT_FILE
                         Path to where the instrumented quantum program will be written
 ```
 
 ### `coverage` command
 
 ```
-usage: gbc coverage [-h] --input-file INPUT_FILE --initialization-values-file INITIALIZATION_VALUES_FILE --output-file OUTPUT_FILE
+usage: gbc coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE --output-components-file OUTPUT_COMPONENTS_FILE
+                    --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-matrix-file OUTPUT_MATRIX_FILE
 
 options:
   -h, --help            show this help message and exit
-  --input-file, -i INPUT_FILE
+  --input-file INPUT_FILE, -i INPUT_FILE
                         Path to a quantum program (written in QASM)
-  --initialization-values-file, -p INITIALIZATION_VALUES_FILE
-                        Path to a file with the values to initialize the quantum program
-  --output-file, -o OUTPUT_FILE
+  --input-data-file INPUT_DATA_FILE, -p INPUT_DATA_FILE
+                        Path to a file with the input data (as a quantum circuit in QASM format) to initialize the quantum circuit (by default, the circuit is either initialized with a default input state
+                        vector, i.e., |00 ··· 0⟩, or any data defined within the circuit itself)
+  --num-shots [NUM_SHOTS]
+                        Number of shots
+  --seed [SEED]         Seed used by the simulator
+  --output-file OUTPUT_FILE, -o OUTPUT_FILE
                         Path to where the coverage value will be written
+  --output-components-file OUTPUT_COMPONENTS_FILE
+                        Path to where the set of instrumented components will be written
+  --output-measurements-file OUTPUT_MEASUREMENTS_FILE
+                        Path to where the measurements will be written
+  --output-matrix-file OUTPUT_MATRIX_FILE
+                        Path to where the coverage matrix will be written
 ```
 
 ## Usage example
