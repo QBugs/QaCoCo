@@ -205,7 +205,7 @@ class Coverage(Command):
             # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
             qregs_as_list_int = [int(qubit) for qubit in qregs_as_bitstring]
             # Compute probability
-            probability = counts[meas] / number_of_shots
+            probability = counts[meas] / num_shots
             # Append coverage and probability
             matrix[i] = qregs_as_list_int + [probability]
         # Convert matrix to Pandas' dataframe, so that we have named columns
