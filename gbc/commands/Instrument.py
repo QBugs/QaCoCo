@@ -19,16 +19,19 @@ class GateInstrumentation:
         self._log = logging.getLogger(__file__)
 
     """
-    :param qc: QuantumCircuit object to apply the instrumentation.
-    :return: None. The circuit is modified in place.
+    :param instruction: QuantumInstruction object to get metadata.
+    :return: range. The range of control qubits to measure.
     """
-
     def get_range_of_qubits(self, instruction: CircuitInstruction) -> range:
         if instruction.operation.name == CSwapGate().name:
             # Only the first qubit is a control qubit for 'CSwapGate', unlike other control gates
             return range(1)
         return range(len(instruction.qubits) - 1)
 
+    """
+    :param qc: QuantumCircuit object to apply the instrumentation.
+    :return: None. The circuit is modified in place.
+    """
     def apply(self, qc: QuantumCircuit) -> None:
         # Create a quantum register
         qreg = QuantumRegister(1, NAME_INJECTED_CREG)
