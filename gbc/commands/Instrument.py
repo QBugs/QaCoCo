@@ -93,10 +93,28 @@ class Instrument(Command):
 
     def __init__(self):
         self._gates_instrumentable = [
-            CXGate().name, CYGate().name, CZGate().name, CHGate().name, CRZGate(0).name, CRXGate(0).name, CRYGate(0).name, CPhaseGate(0).name,
-            CUGate(0, 0, 0, 0), CU1Gate(0).name, CU3Gate(0, 0, 0).name, CCXGate().name, MCXGate(1).name,
-            C3SXGate().name, C3XGate().name, C4XGate().name, CCZGate().name, CSGate().name, CSdgGate().name, CSXGate().name, DCXGate().name,
-            RC3XGate().name
+            CXGate().name,
+            CYGate().name,
+            CZGate().name,
+            CHGate().name,
+            CRZGate(0).name,
+            CRXGate(0).name,
+            CRYGate(0).name,
+            CPhaseGate(0).name,
+            CUGate(0, 0, 0, 0),
+            CU1Gate(0).name,
+            CU3Gate(0, 0, 0).name,
+            CCXGate().name,
+            C3SXGate().name,
+            CCZGate().name,
+            CSGate().name,
+            CSdgGate().name,
+            CSXGate().name,
+            DCXGate().name,
+            RC3XGate().name,
+            CSwapGate().name,
+            RCCXGate().name,
+            ECRGate().name
         ]
         super().__init__('instrument')
 
