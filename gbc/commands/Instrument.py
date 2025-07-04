@@ -86,6 +86,9 @@ class GateInstrumentation:
                     )
                     new_qc_data.append(reset_instruction)
 
+                    # Break the loop after the first iteration, since only the first qubit is controlled for 'CSwapGate'
+                    if instruction.operation.name == CSwapGate().name:
+                        break
         # Replace quantum circuit's gates with the temporary array which includes original and instrumented gates
         qc.data = new_qc_data
 
