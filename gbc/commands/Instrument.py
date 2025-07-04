@@ -111,7 +111,7 @@ class Instrument(Command):
             CRXGate(0).name,
             CRYGate(0).name,
             CPhaseGate(0).name,
-            CUGate(0, 0, 0, 0),
+            CUGate(0, 0, 0, 0).name,
             CU1Gate(0).name,
             CU3Gate(0, 0, 0).name,
             CCXGate().name,
