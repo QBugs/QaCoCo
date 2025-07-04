@@ -22,6 +22,13 @@ class GateInstrumentation:
     :param qc: QuantumCircuit object to apply the instrumentation.
     :return: None. The circuit is modified in place.
     """
+
+    def get_range_of_qubits(self, instruction: CircuitInstruction) -> range:
+        if instruction.operation.name == CSwapGate().name:
+            # Only the first qubit is a control qubit for 'CSwapGate', unlike other control gates
+            return range(1)
+        return range(len(instruction.qubits) - 1)
+
     def apply(self, qc: QuantumCircuit) -> None:
         # Create a quantum register
         qreg = QuantumRegister(1, NAME_INJECTED_CREG)
@@ -38,7 +45,7 @@ class GateInstrumentation:
             new_qc_data.append(qc.data[i])
             # Is instruction one of which we aim to instrument?
             if instruction.operation.name in self._gates_instrumentable:
-                for j in range(len(instruction.qubits) - 1):
+                for j in self.get_range_of_qubits(instruction):
                     # Create a classical register
                     creg_name = build_creg_name(instruction.operation.name, i, j)
                     creg  = ClassicalRegister(1, creg_name)
@@ -86,9 +93,6 @@ class GateInstrumentation:
                     )
                     new_qc_data.append(reset_instruction)
 
-                    # Break the loop after the first iteration, since only the first qubit is controlled for 'CSwapGate'
-                    if instruction.operation.name == CSwapGate().name:
-                        break
         # Replace quantum circuit's gates with the temporary array which includes original and instrumented gates
         qc.data = new_qc_data
 
