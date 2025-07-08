@@ -135,7 +135,7 @@ class Coverage(Command):
 
         # Run circuit on the simulator
         # Initialize simulator
-        simulator = AerSimulator(max_memory_mb = 16000, seed_simulator=seed, method="automatic", precision="single")
+        simulator = AerSimulator(max_memory_mb = 32000, seed_simulator=seed, method="automatic", precision="single")
 
         # Run multiple shots at once
         result = simulator.run(qc, shots=num_shots, seed_simulator=seed).result()
