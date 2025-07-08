@@ -4,9 +4,10 @@ import argparse
 import pathlib
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
-from qiskit import QuantumCircuit, QuantumRegister
+from qiskit import QuantumCircuit, QuantumRegister, transpile
 from qiskit.circuit import Qubit, CircuitInstruction, Instruction, Clbit, ClassicalRegister
 from qiskit.circuit.library import *
+from qiskit_aer import AerSimulator
 
 from .Command import *
 from ..util import *
@@ -19,13 +20,10 @@ class GateInstrumentation:
         self._log = logging.getLogger(__file__)
 
     """
-    :param instruction: QuantumInstruction object to get metadata.
-    :return: range. The range of control qubits to measure.
+    :param instruction: QuantumInstruction object to get the range of qubits.
+    :return: range. The range of control qubits of the provided instruction.
     """
     def get_range_of_qubits(self, instruction: CircuitInstruction) -> range:
-        if instruction.operation.name == CSwapGate().name:
-            # Only the first qubit is a control qubit for 'CSwapGate', unlike other control gates
-            return range(1)
         return range(len(instruction.qubits) - 1)
 
     """
@@ -103,28 +101,7 @@ class Instrument(Command):
 
     def __init__(self):
         self._gates_instrumentable = [
-            CXGate().name,
-            CYGate().name,
-            CZGate().name,
-            CHGate().name,
-            CRZGate(0).name,
-            CRXGate(0).name,
-            CRYGate(0).name,
-            CPhaseGate(0).name,
-            CUGate(0, 0, 0, 0).name,
-            CU1Gate(0).name,
-            CU3Gate(0, 0, 0).name,
-            CCXGate().name,
-            C3SXGate().name,
-            CCZGate().name,
-            CSGate().name,
-            CSdgGate().name,
-            CSXGate().name,
-            DCXGate().name,
-            RC3XGate().name,
-            CSwapGate().name,
-            RCCXGate().name,
-            ECRGate().name
+            CXGate().name
         ]
         super().__init__('instrument')
 
@@ -132,6 +109,7 @@ class Instrument(Command):
         self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in QASM)')
         self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the instrumented quantum program will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--transpile-it', '-t', action='store_true', help="Transpile the provided quantum program to QE hardware primitives and instrument it", required=False)
         self.parser.set_defaults(action=self)
 
     """
@@ -144,10 +122,16 @@ class Instrument(Command):
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
         output_file_path: str = args.output_file.as_posix()
+        transpile_it: bool = args.transpile_it
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
+
+        if transpile_it == True:
+            # Transpile it to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
+            # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
+            qc = transpile(qc, backend=AerSimulator(seed_simulator=0), basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=3)
 
         # Instrument it
         GateInstrumentation(self._gates_instrumentable).apply(qc)

@@ -8,7 +8,6 @@ import pandas as pd
 import numpy as np
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
-from qiskit import transpile
 from qiskit.circuit import CircuitInstruction
 from qiskit.circuit.library import Initialize
 from qiskit_aer import AerSimulator
@@ -138,11 +137,8 @@ class Coverage(Command):
         # Initialize simulator
         simulator = AerSimulator(seed_simulator=seed)
 
-        # Transpile the circuit for the backend (a quantum simulator or an actual device)
-        transpiled_circuit = transpile(qc, simulator, seed_transpiler=seed)
-
         # Run multiple shots at once
-        result = simulator.run(transpiled_circuit, shots=num_shots, seed_simulator=seed).result()
+        result = simulator.run(qc, shots=num_shots, seed_simulator=seed).result()
         self._log.debug("Result: %s", result)
 
         # Get measurement results, i.e., counts
