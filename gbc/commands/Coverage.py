@@ -135,12 +135,16 @@ class Coverage(Command):
 
         # Run circuit on the simulator
         # Initialize simulator
-        simulator = AerSimulator(seed_simulator=seed)
+        simulator = AerSimulator(max_memory_mb = 16000, seed_simulator=seed, method="automatic", precision="single")
 
         # Run multiple shots at once
         result = simulator.run(qc, shots=num_shots, seed_simulator=seed).result()
         self._log.debug("Result: %s", result)
-
+        print("")
+        print(result)
+        print("")
+        print(result.data())
+        print("")
         # Get measurement results, i.e., counts
         counts = result.get_counts()
         # Sort counts by qubit id, in case they are not sorted
