@@ -5,7 +5,7 @@ import tempfile
 import pytest
 from qiskit import transpile
 
-from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
+from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
 from qiskit_aer import AerSimulator
 
 from ..commands import GateInstrumentation
@@ -26,6 +26,7 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
 
         # Dump instrumented circuit
         dump(qc, tmp_file_path)
+        print(dumps(qc))
 
         # Assert the instrumented circuit
         assert filecmp.cmp(
@@ -79,11 +80,32 @@ def test_cu_instrumentation_transpile():
 def test_cu3_instrumentation_transpile():
     aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-cu3.qasm', 'example-instrumented-by-cu3-transpile.qasm')
 
+def test_cx_ccx_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-cx-ccx.qasm', 'example-instrumented-by-cx-ccx-transpile.qasm')
+
+def test_rcccx_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-rcccx.qasm', 'example-instrumented-by-rcccx-transpile.qasm')
+
+def test_cs_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-cs.qasm', 'example-instrumented-by-cs-transpile.qasm')
+
+def test_dcx_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-dcx.qasm', 'example-instrumented-by-dcx-transpile.qasm')
+
 def test_ccz_instrumentation_transpile():
     aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-ccz.qasm', 'example-instrumented-by-ccz-transpile.qasm')
 
-def test_cx_ccx_instrumentation_transpile():
-    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-cx-ccx.qasm', 'example-instrumented-by-cx-ccx-transpile.qasm')
+def test_ecr_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-ecr.qasm', 'example-instrumented-by-ecr-transpile.qasm')
+
+def test_csdg_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-csdg.qasm', 'example-instrumented-by-csdg-transpile.qasm')
+
+def test_csx_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-csx.qasm', 'example-instrumented-by-csx-transpile.qasm')
+
+def test_c3sx_instrumentation_transpile():
+    aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx-transpile.qasm')
 
 # def test_cx_instrumentation():
 #     aux(GateInstrumentation(['cx']), 'example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.qasm')
