@@ -140,7 +140,6 @@ class Coverage(Command):
         # Run multiple shots at once
         result = simulator.run(qc, shots=num_shots, seed_simulator=seed).result()
         self._log.debug("Result: %s", result)
-
         # Get measurement results, i.e., counts
         counts = result.get_counts()
         # Sort counts by qubit id, in case they are not sorted
