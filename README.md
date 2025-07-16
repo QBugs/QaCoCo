@@ -93,7 +93,7 @@ Commands:
 ### `instrument` command
 
 ```
-usage: gbc instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE [--transpile-it]
+usage: gbc instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE
 
 options:
   -h, --help            show this help message and exit
@@ -101,7 +101,6 @@ options:
                         Path to a quantum program (written in QASM)
   --output-file, -o OUTPUT_FILE
                         Path to where the instrumented quantum program will be written
-  --transpile-it, -t    Transpile the provided quantum program to QE hardware primitives and instrument it
 ```
 
 ### `coverage` command
@@ -153,7 +152,6 @@ one could run GBC as
 gbc instrument \
   --input-file example.qasm \
   --output-file example-instrumented.qasm \
-  --transpile-it
 ```
 
 which should produce the `example-instrumented.qasm` file with the following content:
@@ -164,47 +162,51 @@ include "qelib1.inc";
 qreg q[3];
 qreg qreg_for_instr[1];
 creg c[3];
-creg reg_for_cx_1_0[1];
-creg reg_for_cx_3_0[1];
-creg reg_for_cx_5_0[1];
-creg reg_for_cx_8_0[1];
-creg reg_for_cx_9_0[1];
-creg reg_for_cx_12_0[1];
+creg reg_for_ccx_0_cx_1[1];
+creg reg_for_ccx_0_cx_2[1];
+creg reg_for_ccx_0_cx_3[1];
+creg reg_for_ccx_0_cx_4[1];
+creg reg_for_ccx_0_cx_5[1];
+creg reg_for_ccx_0_cx_6[1];
 u2(0,pi) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_1_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_1[0];
 reset qreg_for_instr[0];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_3_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_2[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_5_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_3[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[1];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_8_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_4[0];
 reset qreg_for_instr[0];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_9_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_5[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[0];
 u1(-pi/4) q[1];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_12_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_6[0];
 reset qreg_for_instr[0];
-u2(0,-3*pi/4) q[2];
+u1(pi/4) q[2];
+u2(0,pi) q[2];
+u2(0,pi) q[2];
+
 measure q[0] -> c[0];
 measure q[1] -> c[1];
 measure q[2] -> c[2];
+
 ```
 
 ### Coverage example
@@ -217,47 +219,49 @@ include "qelib1.inc";
 qreg q[3];
 qreg qreg_for_instr[1];
 creg c[3];
-creg reg_for_cx_1_0[1];
-creg reg_for_cx_3_0[1];
-creg reg_for_cx_5_0[1];
-creg reg_for_cx_8_0[1];
-creg reg_for_cx_9_0[1];
-creg reg_for_cx_12_0[1];
+creg reg_for_ccx_0_cx_1[1];
+creg reg_for_ccx_0_cx_2[1];
+creg reg_for_ccx_0_cx_3[1];
+creg reg_for_ccx_0_cx_4[1];
+creg reg_for_ccx_0_cx_5[1];
+creg reg_for_ccx_0_cx_6[1];
 u2(0,pi) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_1_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_1[0];
 reset qreg_for_instr[0];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_3_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_2[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_5_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_3[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[1];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_8_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_4[0];
 reset qreg_for_instr[0];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_9_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_5[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[0];
 u1(-pi/4) q[1];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_12_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_6[0];
 reset qreg_for_instr[0];
-u2(0,-3*pi/4) q[2];
+u1(pi/4) q[2];
+u2(0,pi) q[2];
 measure q[0] -> c[0];
 measure q[1] -> c[1];
 measure q[2] -> c[2];
+
 ```
 
 one could run GBC as
