@@ -42,10 +42,10 @@ in case you only want to cite the paper that proposed the GBC metric, please use
 
 ### Requirements
 
-- [Python](https://www.python.org/) >= v3.9.0 and [`pip`](https://pypi.org/project/pip)
+- [Python](https://www.python.org/) >= v3.10 and [`pip`](https://pypi.org/project/pip)
 - [Qiskit](https://www.ibm.com/quantum/qiskit) v2.1.1
 - [Qiskit Aer](https://qiskit.github.io/qiskit-aer) v0.17.1
-- [NumPy](https://numpy.org) v2.0.2
+- [NumPy](https://numpy.org) v2.2.6
 - [Pandas](https://pandas.pydata.org) v2.3.1
 - [pytest](https://docs.pytest.org) v8.4.1
 
