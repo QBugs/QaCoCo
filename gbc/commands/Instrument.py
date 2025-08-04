@@ -3,11 +3,10 @@
 import argparse
 import pathlib
 
-from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
+from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit import QuantumCircuit, QuantumRegister, transpile
 from qiskit.circuit import Qubit, CircuitInstruction, Instruction, Clbit, ClassicalRegister
 from qiskit.circuit.library import *
-from qiskit_aer import AerSimulator
 
 from .Command import *
 from ..util import *
@@ -24,9 +23,8 @@ class GateInstrumentation:
     :return: None. The circuit is modified in place.
     """
     def apply(self, qc: QuantumCircuit) -> None:
-        # Do we need to transpile the quantum circuit?
         # Create new quantum circuit to hold the sliced instructions
-        sliced_qc = QuantumCircuit(qc.qubits, qc.clbits)
+        tmp_transpiled_qc = QuantumCircuit(qc.qubits, qc.clbits)
         # Create a quantum register
         qreg = QuantumRegister(1, NAME_INJECTED_CREG)
         qubit = Qubit(qreg, 0)
@@ -42,19 +40,19 @@ class GateInstrumentation:
                 new_qc_data.append(instruction)
                 continue
             # Reset sliced quantum circuit
-            sliced_qc.data = []
+            tmp_transpiled_qc.data = []
             # Add instruction to transpile to the sliced quantum circuit
-            sliced_qc.data.append(qc.data[i])
+            tmp_transpiled_qc.data.append(instruction)
             # Transpile instruction to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
             # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
-            sliced_qc = transpile(sliced_qc, backend=AerSimulator(seed_simulator=0), basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
+            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
             transpiled_cx_index = 1
             # Iterate over the sliced quantum circuit's instructions
-            for sliced_instruction in sliced_qc.data:
+            for tmp_transpiled_instruction in tmp_transpiled_qc.data:
                 # Append the transpiled instruction to the temporary array
-                new_qc_data.append(sliced_instruction)
+                new_qc_data.append(tmp_transpiled_instruction)
                 # Is instruction one of which we aim to instrument?
-                if sliced_instruction.operation.name == "cx":
+                if tmp_transpiled_instruction.operation.name == "cx":
                     # Create a classical register
                     creg_name = build_creg_name(instruction.operation.name, i, transpiled_cx_index)
                     creg = ClassicalRegister(1, creg_name)
@@ -72,7 +70,7 @@ class GateInstrumentation:
                             num_clbits=0,
                             params=[]
                         ),
-                        qubits=[sliced_instruction.qubits[0], qubit],
+                        qubits=[tmp_transpiled_instruction.qubits[0], qubit],
                         clbits=[],
                     )
                     new_qc_data.append(cx_instruction)
