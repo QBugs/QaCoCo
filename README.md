@@ -151,7 +151,7 @@ one could run GBC as
 ```bash
 gbc instrument \
   --input-file example.qasm \
-  --output-file example-instrumented.qasm \
+  --output-file example-instrumented.qasm
 ```
 
 which should produce the `example-instrumented.qasm` file with the following content:
@@ -201,12 +201,9 @@ measure qreg_for_instr[0] -> reg_for_ccx_0_cx_6[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[2];
 u2(0,pi) q[2];
-u2(0,pi) q[2];
-
 measure q[0] -> c[0];
 measure q[1] -> c[1];
 measure q[2] -> c[2];
-
 ```
 
 ### Coverage example
