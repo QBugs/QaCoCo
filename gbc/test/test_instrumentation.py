@@ -3,8 +3,6 @@ import pathlib
 import filecmp
 import tempfile
 import pytest
-from qiskit import transpile
-from qiskit.circuit.library import *
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
 
@@ -20,7 +18,7 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
     tmp_file_path = tempfile.NamedTemporaryFile().name
 
     try:
-        # Load and transpile program example
+        # Load program under test
         qc = load(filename=os.path.join(TEST_SCRIPT_DIR, 'input', input),
                   custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
 
