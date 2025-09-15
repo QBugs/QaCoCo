@@ -12,7 +12,7 @@ def parse_creg_name(qreg_name: str):
     match = PATTERN_CREG_INSTRUMENT.search(qreg_name)
     return match.groups()
 
-def component_name(name: str, index: int, gate_index: int) -> str:
-    component_name = "{}{}{}{}{}".format(name, GATE_NAME_SEPARATOR, index, GATE_INDEX_SEPARATOR, gate_index)
+def component_name(name: str, index: int, cxindex: int) -> str:
+    component_name = "{}{}{}{}{}".format(name, GATE_NAME_SEPARATOR, index, GATE_INDEX_SEPARATOR, cxindex)
     assert bool(PATTERN_COMPONENT_NAME.match(component_name)) == True
     return component_name

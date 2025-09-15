@@ -132,7 +132,6 @@ class Coverage(Command):
         qc.measure_all()
         self._log.debug("Circuit that is going to be executed:\n%s", lambda: qc.draw())
 
-
         # Run circuit on the simulator
         # Initialize simulator
         simulator = AerSimulator(seed_simulator=seed)
@@ -155,8 +154,8 @@ class Coverage(Command):
         for creg in qc.cregs:
             if bool(PATTERN_CREG_INSTRUMENT.match(creg.name)) == True:
                 # Write component to the provided file
-                name, index, gate_index = parse_creg_name(creg.name)
-                component = component_name(name, index, gate_index)
+                name, index, cxindex = parse_creg_name(creg.name)
+                component = component_name(name, index, cxindex)
                 self._log.debug("%s", component)
                 fd.write(f"{component}\n")
                 # Given that a quantum control gate, e.g., cx, ccx, etc., might have
