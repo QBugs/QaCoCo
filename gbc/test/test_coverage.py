@@ -14,22 +14,26 @@ TEST_SCRIPT_DIR: Path      = Path(os.path.dirname(os.path.realpath(__file__)))
 CLI_SCRIPT_FILE_PATH: Path = Path(os.path.join(TEST_SCRIPT_DIR, '..', 'cli.py'))
 assert is_file_nonempty(CLI_SCRIPT_FILE_PATH) == True
 
-def test_50_condition_coverage_50_decision_coverage(monkeypatch):
+def template(monkeypatch, input: str,
+   expected_num_covered_conditions: int, expected_num_conditions: int,
+   expected_num_covered_decisions: int, expected_num_decisions: int,
+   expected_num_covered_paths: int, expected_num_paths: int):
+
     # Create temporary files
-    tmp_output_file       = tempfile.NamedTemporaryFile().name
-    tmp_components_file   = tempfile.NamedTemporaryFile().name
-    tmp_measurements_file = tempfile.NamedTemporaryFile().name
-    tmp_matrix_file       = tempfile.NamedTemporaryFile().name
+    tmp_output_file: Path       = Path('/tmp/a.txt') # Path(tempfile.NamedTemporaryFile().name)
+    tmp_components_file: Path   = Path(tempfile.NamedTemporaryFile().name)
+    tmp_measurements_file: Path = Path(tempfile.NamedTemporaryFile().name)
+    tmp_matrix_file: Path       = Path(tempfile.NamedTemporaryFile().name)
 
     try:
         # Simulate args
         monkeypatch.setattr(sys, 'argv', [CLI_SCRIPT_FILE_PATH,
             'coverage',
-            '--input-file', os.path.join(TEST_SCRIPT_DIR, 'output', 'example-instrumented-by-cx.qasm'),
-            '--output-file', tmp_output_file,
-            '--output-components-file', tmp_components_file,
-            '--output-measurements-file', tmp_measurements_file,
-            '--output-matrix-file', tmp_matrix_file
+            '--input-file', os.path.join(TEST_SCRIPT_DIR, 'output', input),
+            '--output-file', str(tmp_output_file),
+            '--output-components-file', str(tmp_components_file),
+            '--output-measurements-file', str(tmp_measurements_file),
+            '--output-matrix-file', str(tmp_matrix_file)
         ])
 
         # Run coverage
@@ -45,23 +49,24 @@ def test_50_condition_coverage_50_decision_coverage(monkeypatch):
         with tmp_output_file.open() as f:
             reader = csv.reader(f)
             next(reader) # Skip header
-            num_covered_conditions, num_conditions, condition_coverage, num_covered_decisions, num_decisions, decision_coverage = reader
-            assert num_covered_conditions == 1
-            assert num_conditions == 1
-            assert condition_coverage == 0.5
-            assert num_covered_decisions == 1
-            assert num_decisions == 1
-            assert decision_coverage == 0.5
+            num_covered_conditions, num_conditions, condition_coverage, num_covered_decisions, num_decisions, decision_coverage, num_covered_paths, num_paths, path_coverage = next(reader)
+            assert int(num_covered_conditions) == expected_num_covered_conditions
+            assert int(num_conditions)         == expected_num_conditions
+            assert float(condition_coverage)   == int(num_covered_conditions) / int(num_conditions)
+            assert int(num_covered_decisions)  == expected_num_covered_decisions
+            assert int(num_decisions)          == expected_num_decisions
+            assert float(decision_coverage)    == int(num_covered_decisions) / int(num_decisions)
+            assert int(num_covered_paths)      == expected_num_covered_paths
+            assert int(num_paths)              == expected_num_paths
+            assert float(path_coverage)        == int(num_covered_paths) / int(num_paths)
 
     finally:
         # Remove temporary files
         for tmp_file in [tmp_output_file, tmp_components_file, tmp_measurements_file, tmp_matrix_file]:
-            Path(tmp_file).unlink(missing_ok=True)
+            tmp_file.unlink(missing_ok=True)
 
-def test_50_condition_coverage_100_decision_coverage():
-    # TODO
-    assert True == False
+def test_50_condition_coverage_50_decision_coverage(monkeypatch):
+    template(monkeypatch, 'example-instrumented-by-cx.qasm', 1, 2, 1, 2, 1, 2)
 
-def test_100_condition_coverage_100_decision_coverage():
-    # TODO
-    assert True == False
+def test_low_condition_coverage_50_decision_coverage(monkeypatch):
+    template(monkeypatch, 'example-instrumented-by-ccx.qasm', 2, 24, 2, 4, 2, 128)
