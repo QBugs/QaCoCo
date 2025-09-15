@@ -44,17 +44,17 @@ class Coverage(Command):
             cov = cgate_coverage_matrix.drop_duplicates()
             # Compute number of conditions that have satisfied
             num_conditions = len(cov.index)
-            # Compute number of control qubits, i.e., number of columns in the dataframe
-            num_control_qubits = len(cov.columns)
+            # Compute number of cx gates, i.e., number of columns in the dataframe
+            num_cx_gates = len(cov.columns)
             # Append data
             numerator += num_conditions
-            denominator += pow(2, num_control_qubits)
-            self._log.debug("Condition coverage of %s is %s", cgate, num_conditions / pow(2, num_control_qubits))
+            denominator += 2 * num_cx_gates
+            self._log.debug("Condition coverage of %s is %s", cgate, num_conditions / pow(2, num_cx_gates))
         assert denominator > 0
 
         coverage = numerator / denominator
         assert coverage >= 0.0 and coverage <= 1.0
-        return(numerator,denominator,coverage)
+        return(numerator, denominator, coverage)
 
     def __compute_program_decision_coverage(self, matrix, cgates):
         numerator = 0
@@ -65,11 +65,11 @@ class Coverage(Command):
             self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
             # Remove duplicates
             cov = cgate_coverage_matrix.drop_duplicates()
-            # Compute number of control qubits, i.e., number of columns in the dataframe
-            num_control_qubits = len(cov.columns)
+            # Compute number of cx gates, i.e., number of columns in the dataframe
+            num_cx_gates = len(cov.columns)
             # Is the 111...111 bitstring in the slice?  If so, the true decision/branch
             # has been covered
-            a = np.array([1] * num_control_qubits)
+            a = np.array([1] * num_cx_gates)
             true_branch = 1 if (cov == a).all(1).any() else 0
             # Remove the 111...111 bitstring from the slice, if any, and check whether
             # there is any other interaction with the branch.  If so, the false decision/branch
@@ -84,6 +84,29 @@ class Coverage(Command):
         coverage = numerator / denominator
         assert coverage >= 0.0 and coverage <= 1.0
         return(numerator,denominator,coverage)
+
+    def __compute_program_path_coverage(self, matrix, cgates):
+        numerator = 0
+        denominator = 0
+        for cgate in set(cgates):
+            # Get cgate's coverage data
+            cgate_coverage_matrix = matrix.loc[:, matrix.columns == cgate]
+            self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
+            # Remove duplicates
+            cov = cgate_coverage_matrix.drop_duplicates()
+            # Compute number of conditions that have satisfied
+            num_conditions = len(cov.index)
+            # Compute number of cx gates, i.e., number of columns in the dataframe
+            num_cx_gates = len(cov.columns)
+            # Append data
+            numerator += num_conditions
+            denominator += pow(2, num_cx_gates)
+            self._log.debug("Path coverage of %s is %s", cgate, num_conditions / pow(2, num_cx_gates))
+        assert denominator > 0
+
+        coverage = numerator / denominator
+        assert coverage >= 0.0 and coverage <= 1.0
+        return(numerator, denominator, coverage)
 
     """
     Computes the Gate Branch Coverage (GBC) metric of a given (1) a quantum program
@@ -212,12 +235,16 @@ class Coverage(Command):
         condition_coverage = self.__compute_program_condition_coverage(matrix, cgates)
         self._log.debug("Overall condition coverage %s", condition_coverage)
 
-        # # Compute decision coverage
+        # Compute decision coverage
         decision_coverage = self.__compute_program_decision_coverage(matrix, cgates)
         self._log.debug("Overall decision coverage %s", decision_coverage)
 
+        # Compute path coverage
+        path_coverage = self.__compute_program_path_coverage(matrix, cgates)
+        self._log.debug("Overall path coverage %s", path_coverage)
+
         # Print out to the provided file, the computed coverage
         fd = open(output_file_path, 'w')
-        fd.write("num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage\n")
-        fd.write(f"{condition_coverage[0]},{condition_coverage[1]},{condition_coverage[2]},{decision_coverage[0]},{decision_coverage[1]},{decision_coverage[2]}\n")
+        fd.write("num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage,num_covered_paths,num_paths,path_coverage\n")
+        fd.write(f"{condition_coverage[0]},{condition_coverage[1]},{condition_coverage[2]},{decision_coverage[0]},{decision_coverage[1]},{decision_coverage[2]},{path_coverage[0]},{path_coverage[1]},{path_coverage[2]}\n")
         fd.close()
