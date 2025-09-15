@@ -7,7 +7,6 @@ from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit import QuantumCircuit, QuantumRegister, transpile
 from qiskit.circuit import Qubit, CircuitInstruction, Instruction, Clbit, ClassicalRegister
 from qiskit.circuit.library import *
-from qiskit_aer import AerSimulator
 
 from .Command import *
 from ..util import *
@@ -20,37 +19,45 @@ class GateInstrumentation:
         self._log = logging.getLogger(__file__)
 
     """
-    :param instruction: QuantumInstruction object to get the range of qubits.
-    :return: range. The range of control qubits of the provided instruction.
-    """
-    def get_range_of_qubits(self, instruction: CircuitInstruction) -> range:
-        return range(len(instruction.qubits) - 1)
-
-    """
     :param qc: QuantumCircuit object to apply the instrumentation.
     :return: None. The circuit is modified in place.
     """
     def apply(self, qc: QuantumCircuit) -> None:
+        # Create new quantum circuit to hold the sliced instructions
+        tmp_transpiled_qc = QuantumCircuit(qc.qubits, qc.clbits)
         # Create a quantum register
         qreg = QuantumRegister(1, NAME_INJECTED_CREG)
         qubit = Qubit(qreg, 0)
         # Append the new quantum register to the quantum circuit under instrumentation
         qc.add_bits([qubit])
         qc.add_register(qreg)
-
         # Create temporary array to build the instrumented quantum circuit incrementally
         new_qc_data = []
         for i, instruction in enumerate(qc.data):
             self._log.debug("%s %s %s", str(i), instruction.operation.name, str([qc.find_bit(q).index for q in instruction.qubits]))
-            # Append original gate to the temporary array
-            new_qc_data.append(qc.data[i])
-            # Is instruction one of which we aim to instrument?
-            if instruction.operation.name in self._gates_instrumentable:
-                for j in self.get_range_of_qubits(instruction):
+            if instruction.operation.name not in self._gates_instrumentable:
+                # If the instruction is not one of the instrumentable gates, add it to the sliced quantum circuit
+                new_qc_data.append(instruction)
+                continue
+            # Reset sliced quantum circuit
+            tmp_transpiled_qc.data = []
+            # Add instruction to transpile to the sliced quantum circuit
+            tmp_transpiled_qc.data.append(instruction)
+            # Transpile instruction to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
+            # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
+            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
+            transpiled_cx_index = 1
+            # Iterate over the sliced quantum circuit's instructions
+            for tmp_transpiled_instruction in tmp_transpiled_qc.data:
+                # Append the transpiled instruction to the temporary array
+                new_qc_data.append(tmp_transpiled_instruction)
+                # Is instruction one of which we aim to instrument?
+                if tmp_transpiled_instruction.operation.name == "cx":
                     # Create a classical register
-                    creg_name = build_creg_name(instruction.operation.name, i, j)
-                    creg  = ClassicalRegister(1, creg_name)
+                    creg_name = build_creg_name(instruction.operation.name, i, transpiled_cx_index)
+                    creg = ClassicalRegister(1, creg_name)
                     clbit = Clbit(creg, 0)
+
                     # Append the new classical register to the quantum circuit under instrumentation
                     qc.add_bits([clbit])
                     qc.add_register(creg)
@@ -63,7 +70,7 @@ class GateInstrumentation:
                             num_clbits=0,
                             params=[]
                         ),
-                        qubits=[instruction.qubits[j], qubit],
+                        qubits=[tmp_transpiled_instruction.qubits[0], qubit],
                         clbits=[],
                     )
                     new_qc_data.append(cx_instruction)
@@ -94,6 +101,8 @@ class GateInstrumentation:
                     )
                     new_qc_data.append(reset_instruction)
 
+                    transpiled_cx_index += 1
+
         # Replace quantum circuit's gates with the temporary array which includes original and instrumented gates
         qc.data = new_qc_data
 
@@ -101,6 +110,28 @@ class Instrument(Command):
 
     def __init__(self):
         self._gates_instrumentable = [
+            CXGate().name,
+            CYGate().name,
+            CZGate().name,
+            CHGate().name,
+            CRZGate(0).name,
+            CRXGate(0).name,
+            CRYGate(0).name,
+            CPhaseGate(0).name,
+            CUGate(0, 0, 0, 0).name,
+            CU1Gate(0).name,
+            CU3Gate(0, 0, 0).name,
+            CCXGate().name,
+            C3SXGate().name,
+            CCZGate().name,
+            CSGate().name,
+            CSdgGate().name,
+            CSXGate().name,
+            DCXGate().name,
+            RC3XGate().name,
+            CSwapGate().name,
+            RCCXGate().name,
+            ECRGate().name,
             CXGate().name
         ]
         super().__init__('instrument')
@@ -109,7 +140,6 @@ class Instrument(Command):
         self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in QASM)')
         self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the instrumented quantum program will be written", required=True, type=pathlib.Path)
-        self.parser.add_argument('--transpile-it', '-t', action='store_true', help="Transpile the provided quantum program to QE hardware primitives and instrument it", required=False)
         self.parser.set_defaults(action=self)
 
     """
@@ -122,16 +152,10 @@ class Instrument(Command):
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
         output_file_path: str = args.output_file.as_posix()
-        transpile_it: bool = args.transpile_it
 
         # Load the quantum program from the provided input file
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
-
-        if transpile_it == True:
-            # Transpile it to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
-            # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
-            qc = transpile(qc, backend=AerSimulator(seed_simulator=0), basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=3)
 
         # Instrument it
         GateInstrumentation(self._gates_instrumentable).apply(qc)

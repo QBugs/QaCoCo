@@ -42,12 +42,12 @@ in case you only want to cite the paper that proposed the GBC metric, please use
 
 ### Requirements
 
-- [Python](https://www.python.org/) >= v3.10.0 and [`pip`](https://pypi.org/project/pip)
-- [Qiskit](https://www.ibm.com/quantum/qiskit) v1.3.2
-- [Qiskit Aer](https://qiskit.github.io/qiskit-aer) v0.16.1
-- [NumPy](https://numpy.org) v2.2.3
-- [Pandas](https://pandas.pydata.org) v2.2.3
-- [pytest](https://docs.pytest.org) v8.3.5
+- [Python](https://www.python.org/) >= v3.10 and [`pip`](https://pypi.org/project/pip)
+- [Qiskit](https://www.ibm.com/quantum/qiskit) v2.1.1
+- [Qiskit Aer](https://qiskit.github.io/qiskit-aer) v0.17.1
+- [NumPy](https://numpy.org) v2.2.6
+- [Pandas](https://pandas.pydata.org) v2.3.1
+- [pytest](https://docs.pytest.org) v8.4.1
 
 ### Get it
 
@@ -93,7 +93,7 @@ Commands:
 ### `instrument` command
 
 ```
-usage: gbc instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE [--transpile-it]
+usage: gbc instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE
 
 options:
   -h, --help            show this help message and exit
@@ -101,7 +101,6 @@ options:
                         Path to a quantum program (written in QASM)
   --output-file, -o OUTPUT_FILE
                         Path to where the instrumented quantum program will be written
-  --transpile-it, -t    Transpile the provided quantum program to QE hardware primitives and instrument it
 ```
 
 ### `coverage` command
@@ -152,8 +151,7 @@ one could run GBC as
 ```bash
 gbc instrument \
   --input-file example.qasm \
-  --output-file example-instrumented.qasm \
-  --transpile-it
+  --output-file example-instrumented.qasm
 ```
 
 which should produce the `example-instrumented.qasm` file with the following content:
@@ -164,48 +162,56 @@ include "qelib1.inc";
 qreg q[3];
 qreg qreg_for_instr[1];
 creg c[3];
-creg reg_for_cx_1_0[1];
-creg reg_for_cx_3_0[1];
-creg reg_for_cx_5_0[1];
-creg reg_for_cx_8_0[1];
-creg reg_for_cx_9_0[1];
-creg reg_for_cx_12_0[1];
+creg reg_for_ccx_0_cx_1[1];
+creg reg_for_ccx_0_cx_2[1];
+creg reg_for_ccx_0_cx_3[1];
+creg reg_for_ccx_0_cx_4[1];
+creg reg_for_ccx_0_cx_5[1];
+creg reg_for_ccx_0_cx_6[1];
 u2(0,pi) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_1_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_1[0];
 reset qreg_for_instr[0];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_3_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_2[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_5_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_3[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[1];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_8_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_4[0];
 reset qreg_for_instr[0];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_9_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_5[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[0];
 u1(-pi/4) q[1];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_12_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_6[0];
 reset qreg_for_instr[0];
-u2(0,-3*pi/4) q[2];
+u1(pi/4) q[2];
+u2(0,pi) q[2];
 measure q[0] -> c[0];
 measure q[1] -> c[1];
 measure q[2] -> c[2];
 ```
+
+Note that the `ccx` control gate in the original program was transpiled into 6 `cx` gates and each of it was instrumented.
+
+Also note that, e.g., the `reg_for_ccx_0_cx_1` is injected by the instrumentation and can be describe as:
+- `reg_for_` is just the identified of a register that is used by the instrumentation (and later by the coverage analysis).
+- `ccx_0` identifies the first `ccx` control gate in the code under analysis (line 5 in the original program).
+- `cx_1` identified the first `cx` control gate in the transpiled version of the gate under instrumentation (i.e., `ccx`).
 
 ### Coverage example
 
@@ -217,44 +223,45 @@ include "qelib1.inc";
 qreg q[3];
 qreg qreg_for_instr[1];
 creg c[3];
-creg reg_for_cx_1_0[1];
-creg reg_for_cx_3_0[1];
-creg reg_for_cx_5_0[1];
-creg reg_for_cx_8_0[1];
-creg reg_for_cx_9_0[1];
-creg reg_for_cx_12_0[1];
+creg reg_for_ccx_0_cx_1[1];
+creg reg_for_ccx_0_cx_2[1];
+creg reg_for_ccx_0_cx_3[1];
+creg reg_for_ccx_0_cx_4[1];
+creg reg_for_ccx_0_cx_5[1];
+creg reg_for_ccx_0_cx_6[1];
 u2(0,pi) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_1_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_1[0];
 reset qreg_for_instr[0];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_3_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_2[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[2];
 cx q[1],q[2];
 cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_5_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_3[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[1];
 u1(-pi/4) q[2];
 cx q[0],q[2];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_8_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_4[0];
 reset qreg_for_instr[0];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_9_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_5[0];
 reset qreg_for_instr[0];
 u1(pi/4) q[0];
 u1(-pi/4) q[1];
 cx q[0],q[1];
 cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_cx_12_0[0];
+measure qreg_for_instr[0] -> reg_for_ccx_0_cx_6[0];
 reset qreg_for_instr[0];
-u2(0,-3*pi/4) q[2];
+u1(pi/4) q[2];
+u2(0,pi) q[2];
 measure q[0] -> c[0];
 measure q[1] -> c[1];
 measure q[2] -> c[2];
@@ -273,20 +280,14 @@ gbc coverage \
 
 The `coverage` command should produce four files:
 
-- `example-coverage.csv`, the condition and decision coverage of the quantum program, e.g.:
-```
-num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage
-6,12,0.5,6,12,0.5
-```
-
 - `example-components.txt`, the set of components (i.e., quantum control gates), one per row, used to compute coverage, e.g.:
 ```
-cx:1#0
-cx:3#0
-cx:5#0
-cx:8#0
-cx:9#0
-cx:12#0
+ccx:0#1
+ccx:0#2
+ccx:0#3
+ccx:0#4
+ccx:0#5
+ccx:0#6
 ```
 
 - `example-measurements.txt`, the measurements at the end of the circuit, e.g.:
@@ -298,6 +299,17 @@ cx:12#0
 ```
 0.0 0.0 0.0 0.0 0.0 0.0 1.0
 ```
+
+- `example-coverage.csv`, the condition, decision, path coverage of the quantum program, e.g.:
+```
+num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage,num_covered_paths,num_paths,path_coverage
+1,12,0.08333333333333333,1,2,0.5,1,64,0.015625
+```
+
+In a nutshell, and given there are 6 `cx` control gates in the instrumented version (all belonging to the complex control gate `ccx` in the original program):
+* Only one condition out of 12 condition outcomes (6 `cx` gate times 2 outcomes each, `true` and `false`) is covered.
+* Only one decision out of 2 decision outcomes (`true` and `false` of the `ccx` in the original program) is covered.
+* Only one path out of 64 combinations of condition outcomes (2^6) is covered.
 
 ## License
 
