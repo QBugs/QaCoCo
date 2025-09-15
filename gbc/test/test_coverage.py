@@ -20,7 +20,7 @@ def template(monkeypatch, input: str,
    expected_num_covered_paths: int, expected_num_paths: int):
 
     # Create temporary files
-    tmp_output_file: Path       = Path('/tmp/a.txt') # Path(tempfile.NamedTemporaryFile().name)
+    tmp_output_file: Path       = Path(tempfile.NamedTemporaryFile().name)
     tmp_components_file: Path   = Path(tempfile.NamedTemporaryFile().name)
     tmp_measurements_file: Path = Path(tempfile.NamedTemporaryFile().name)
     tmp_matrix_file: Path       = Path(tempfile.NamedTemporaryFile().name)
