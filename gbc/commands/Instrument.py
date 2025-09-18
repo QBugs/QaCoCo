@@ -14,10 +14,14 @@ from ..constants import *
 
 class GateInstrumentation:
 
-    def __init__(self, _gates_instrumentable: list):
-        self._gates_instrumentable = _gates_instrumentable
+    def __init__(self):
         self._log = logging.getLogger(__file__)
 
+    def is_controlled_gate(self, data) -> bool:
+        for instruction in data:
+            if instruction.operation.name == 'cx':
+                return True
+        return False
     """
     :param qc: QuantumCircuit object to apply the instrumentation.
     :return: None. The circuit is modified in place.
@@ -35,10 +39,6 @@ class GateInstrumentation:
         new_qc_data = []
         for i, instruction in enumerate(qc.data):
             self._log.debug("%s %s %s", str(i), instruction.operation.name, str([qc.find_bit(q).index for q in instruction.qubits]))
-            if instruction.operation.name not in self._gates_instrumentable:
-                # If the instruction is not one of the instrumentable gates, add it to the sliced quantum circuit
-                new_qc_data.append(instruction)
-                continue
             # Reset sliced quantum circuit
             tmp_transpiled_qc.data = []
             # Add instruction to transpile to the sliced quantum circuit
@@ -46,6 +46,10 @@ class GateInstrumentation:
             # Transpile instruction to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
             # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
             tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
+            if not self.is_controlled_gate(tmp_transpiled_qc.data):
+                # If the instruction is not controlled, add it to the sliced quantum circuit
+                new_qc_data.append(instruction)
+                continue
             transpiled_cx_index = 1
             # Iterate over the sliced quantum circuit's instructions
             for tmp_transpiled_instruction in tmp_transpiled_qc.data:
@@ -109,31 +113,6 @@ class GateInstrumentation:
 class Instrument(Command):
 
     def __init__(self):
-        self._gates_instrumentable = [
-            CXGate().name,
-            CYGate().name,
-            CZGate().name,
-            CHGate().name,
-            CRZGate(0).name,
-            CRXGate(0).name,
-            CRYGate(0).name,
-            CPhaseGate(0).name,
-            CUGate(0, 0, 0, 0).name,
-            CU1Gate(0).name,
-            CU3Gate(0, 0, 0).name,
-            CCXGate().name,
-            C3SXGate().name,
-            CCZGate().name,
-            CSGate().name,
-            CSdgGate().name,
-            CSXGate().name,
-            DCXGate().name,
-            RC3XGate().name,
-            CSwapGate().name,
-            RCCXGate().name,
-            ECRGate().name,
-            CXGate().name
-        ]
         super().__init__('instrument')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
@@ -158,7 +137,7 @@ class Instrument(Command):
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
         # Instrument it
-        GateInstrumentation(self._gates_instrumentable).apply(qc)
+        GateInstrumentation().apply(qc)
         # Print out instrumented circuit
         self._log.debug("Instrumented circuit:\n%s", lambda: qc.draw())
 
