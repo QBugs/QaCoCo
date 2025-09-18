@@ -1,4 +1,4 @@
-""" Wrapper to main() for when gbc is invoked as module (e.g., python -m gbc). """
+""" Wrapper to main() for when qacoco is invoked as module (e.g., python -m qacoco). """
 
 import sys
 

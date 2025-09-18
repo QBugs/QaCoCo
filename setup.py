@@ -6,12 +6,12 @@ from setuptools import setup, find_packages
 
 # Check Python version
 if sys.version_info[0] != 3 and sys.version_info[1] < 10:
-    print('GBC requires Python >= v3.10.0!')
+    print('QaCoCo requires Python >= v3.10.0!')
     sys.exit()
 
 dir = os.path.dirname(os.path.abspath(__file__))
 version = {}
-with open(os.path.join(dir, "gbc", "__version__.py")) as fp:
+with open(os.path.join(dir, "qacoco", "__version__.py")) as fp:
     exec(fp.read(), version)
 
 with open('requirements.txt') as f:
@@ -21,18 +21,18 @@ with open('README.md') as f:
     long_description = f.read()
 
 setup(
-    name='gbc',
+    name='qacoco',
     version=version["__version__"],
     python_requires='>=3.10.0',
-    description='GBC, a new metric tailored for quantum programs to measure the coverage of controlled-type gates branches.',
+    description='QaCoCo, novel quantum-specific coverage criteria for controlled gates in quantum programs.',
     long_description=long_description,
     author='Daniel Fortunato, José Campos, Rui Abreu',
     author_email='dani.fortuna97@gmail.com',
-    url='https://github.com/QBugs/gbc',
-    download_url='https://github.com/QBugs/gbc',
-    packages=['gbc', 'gbc.commands'],
+    url='https://github.com/QBugs/QaCoCo',
+    download_url='https://github.com/QBugs/QaCoCo',
+    packages=['qacoco', 'qacoco.commands'],
     entry_points={
-        "console_scripts": ['gbc = gbc.cli:main']
+        "console_scripts": ['qacoco = qacoco.cli:main']
     },
     install_requires=requirements,
     classifiers=[

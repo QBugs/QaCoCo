@@ -1,23 +1,44 @@
-# Gate Branch Coverage (GBC)
+# QaCoCo - Quantum Controlled Gate Coverage
 
-![Python Tests](https://github.com/QBugs/gbc/actions/workflows/python-tests.yml/badge.svg)
+![Python Tests](https://github.com/QBugs/QaCoCo/actions/workflows/python-tests.yml/badge.svg)
 ![Python Versions](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
 
-[Gate Branch Coverage (GBC), a new metric](https://dl.acm.org/doi/abs/10.1145/3663531.3664753) tailored for quantum programs to measure the coverage of controlled-type gates branches.
+QaCoCo, novel quantum-specific coverage criteria for controlled gates in quantum programs.
 
 If you use this tool for academic purposes, please cite it as:
 
 ```Bibtex
-@misc{GBCV001,
+@misc{QaCoCo001,
   author = {Fortunato, Daniel and Campos, Jos\'{e} and Abreu, Rui},
-  title = {{GBC v0.0.1}},
+  title = {{QaCoCo v0.0.1}},
   year = {2025},
   publisher = {GitHub},
-  url = {https://github.com/QBugs/gbc}
+  url = {https://github.com/QBugs/QaCoCo}
 }
 ```
 
-in case you only want to cite the paper that proposed the GBC metric, please use the following:
+in case you only want to cite the paper that proposes the novel coverage criteria and the QaCoCo tool, please use the following:
+
+```Bibtex
+@inproceedings{FortunatoQCoverageCriteria2025,
+  author = {Fortunato, Daniel and Campos, Jos\'{e} and Abreu, Rui},
+  title = {{Structural Coverage of Quantum Controlled Gates}},
+  year = {2025},
+  isbn = {??},
+  publisher = {???},
+  address = {???},
+  url = {https://doi.org/???/???},
+  doi = {???/???},
+  booktitle = {???},
+  pages = {??-??},
+  numpages = {??},
+  keywords = {Quantum Computing, Quantum Software Testing, Quantum Controlled Gate, Coverage Criteria},
+  location = {???},
+  series = {???}
+}
+```
+
+a preliminar version of one of the coverage criteria appeared in the following paper:
 
 ```Bibtex
 @inproceedings{10.1145/3663531.3664753,
@@ -38,7 +59,7 @@ in case you only want to cite the paper that proposed the GBC metric, please use
 }
 ```
 
-## Getting and building GBC
+## Getting and building QaCoCo
 
 ### Requirements
 
@@ -51,10 +72,10 @@ in case you only want to cite the paper that proposed the GBC metric, please use
 
 ### Get it
 
-Get GBC's latest version from the tool's repository:
+Get QaCoCo's latest version from the tool's repository:
 
 ```bash
-git clone https://github.com/QBugs/gbc
+git clone https://github.com/QBugs/QaCoCo
 ```
 
 ### Install it's dependencies
@@ -69,14 +90,14 @@ pip install -r requirements.txt
 python setup.py install
 ```
 
-then run `gbc --version` to assess whether the installation finished successfully. If so, you should see `gbc 0.0.1`.
+then run `qacoco --version` to assess whether the installation finished successfully. If so, you should see `qacoco 0.0.1`.
 
 ## Command-line arguments
 
 ```
-usage: gbc [-h] [--version] [--quiet] [--debug] {instrument,coverage} ...
+usage: qacoco [-h] [--version] [--quiet] [--debug] {instrument,coverage} ...
 
-Gate Branch Coverage (GBC), a new metric tailored for quantum programs to measure the coverage of controlled-type gates branches.
+QaCoCo, novel quantum-specific coverage criteria for controlled gates in quantum programs.
 
 options:
   -h, --help            show this help message and exit
@@ -87,13 +108,13 @@ options:
 Commands:
   {instrument,coverage}
     instrument          Instrument a given a quantum program (written in QASM)
-    coverage            Compute the Gate Branch Coverage (GBC) metric of a given a quantum program (written in QASM) and its input state vector, if any
+    coverage            Compute the coverage of a given a quantum program (written in QASM) and its input state vector, if any
 ```
 
 ### `instrument` command
 
 ```
-usage: gbc instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE
+usage: qacoco instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE
 
 options:
   -h, --help            show this help message and exit
@@ -106,7 +127,7 @@ options:
 ### `coverage` command
 
 ```
-usage: gbc coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE --output-components-file OUTPUT_COMPONENTS_FILE
+usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE --output-components-file OUTPUT_COMPONENTS_FILE
                     --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-matrix-file OUTPUT_MATRIX_FILE
 
 options:
@@ -146,10 +167,10 @@ measure q[1] -> c[1];
 measure q[2] -> c[2];
 ```
 
-one could run GBC as
+one could run QaCoCo as
 
 ```bash
-gbc instrument \
+qacoco instrument \
   --input-file example.qasm \
   --output-file example-instrumented.qasm
 ```
@@ -215,7 +236,7 @@ Also note that, e.g., the `reg_for_ccx_0_cx_1` is injected by the instrumentatio
 
 ### Coverage example
 
-Given the instrumented quantum program `example-instrumented.qasm` generated by gbc's `instrument` command in the previous section:
+Given the instrumented quantum program `example-instrumented.qasm` generated by QaCoCo's `instrument` command in the previous section:
 
 ```qasm
 OPENQASM 2.0;
@@ -267,10 +288,10 @@ measure q[1] -> c[1];
 measure q[2] -> c[2];
 ```
 
-one could run GBC as
+one could run QaCoCo as
 
 ```bash
-gbc coverage \
+qacoco coverage \
   --input-file example-instrumented.qasm \
   --output-file example-coverage.csv \
   --output-components-file example-components.txt \

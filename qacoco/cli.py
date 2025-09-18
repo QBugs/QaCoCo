@@ -16,7 +16,7 @@ class LazyLogger(logging.Logger):
             super().debug(msg, *args, **kwargs)
 
 def main(argv: list[str] | None = None) -> int:
-    """Entry point for the CLI of the GBC tool.
+    """Entry point for the CLI of the QaCoCo tool.
 
     This method behaves like a standard UNIX command-line application, i.e.,
     the return value `0` signals a successful execution. Any other return value
@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.setLoggerClass(LazyLogger)
 
     # Top-level parser
-    parser = argparse.ArgumentParser(prog='gbc', description='Gate Branch Coverage (GBC), a new metric tailored for quantum programs to measure the coverage of controlled-type gates branches.')
+    parser = argparse.ArgumentParser(prog='qacoco', description='QaCoCo, novel quantum-specific coverage criteria for controlled gates in quantum programs.')
     parser.add_argument('--version', '-v', action='version', version='%(prog)s {}'.format(__version__))
     parser.add_argument('--quiet', '-q', action='store_true', help="If true, quiet mode is ON. [default: false]", required=False, default=False)
     parser.add_argument('--debug', '-d', action='store_true', help="If true, debug mode is ON. [default: false]", required=False, default=False)

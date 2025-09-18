@@ -5,7 +5,7 @@ import tempfile
 import pytest
 import csv
 
-from gbc.cli import main
+from qacoco.cli import main
 
 def is_file_nonempty(path):
     return path.is_file() and path.stat().st_size > 0
