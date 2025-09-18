@@ -303,11 +303,11 @@ ccx:0#6
 - `example-coverage.csv`, the condition, decision, path coverage of the quantum program, e.g.:
 ```
 num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage,num_covered_paths,num_paths,path_coverage
-1,12,0.08333333333333333,1,2,0.5,1,64,0.015625
+6,12,0.5,1,2,0.5,1,64,0.015625
 ```
 
 In a nutshell, and given there are 6 `cx` control gates in the instrumented version (all belonging to the complex control gate `ccx` in the original program):
-* Only one condition out of 12 condition outcomes (6 `cx` gate times 2 outcomes each, `true` and `false`) is covered.
+* 6 conditions out of 12 condition outcomes (6 `cx` gate times 2 outcomes each, `true` and `false`) are covered.
 * Only one decision out of 2 decision outcomes (`true` and `false` of the `ccx` in the original program) is covered.
 * Only one path out of 64 combinations of condition outcomes (2^6) is covered.
 

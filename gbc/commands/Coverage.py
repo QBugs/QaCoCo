@@ -43,7 +43,7 @@ class Coverage(Command):
             # Remove duplicates
             cov = cgate_coverage_matrix.drop_duplicates()
             # Compute number of conditions that have satisfied
-            num_conditions = len(cov.index)
+            num_conditions = cov.nunique().sum()
             # Compute number of cx gates, i.e., number of columns in the dataframe
             num_cx_gates = len(cov.columns)
             # Append data

@@ -65,8 +65,8 @@ def template(monkeypatch, input: str,
         for tmp_file in [tmp_output_file, tmp_components_file, tmp_measurements_file, tmp_matrix_file]:
             tmp_file.unlink(missing_ok=True)
 
-def test_50_condition_coverage_50_decision_coverage(monkeypatch):
+def test_one_cx_50_condition_coverage_50_decision_coverage(monkeypatch):
     template(monkeypatch, 'example-instrumented-by-cx.qasm', 1, 2, 1, 2, 1, 2)
 
-def test_low_condition_coverage_50_decision_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-ccx.qasm', 2, 24, 2, 4, 2, 128)
+def test_two_ccx_50_condition_coverage_50_decision_coverage(monkeypatch):
+    template(monkeypatch, 'example-instrumented-by-ccx.qasm', 12, 24, 2, 4, 2, 128)
