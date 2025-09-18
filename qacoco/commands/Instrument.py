@@ -45,7 +45,7 @@ class GateInstrumentation:
             tmp_transpiled_qc.data.append(instruction)
             # Transpile instruction to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
             # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
-            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
+            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=3)
             if not self.is_controlled_gate(tmp_transpiled_qc.data):
                 # If the instruction is not controlled, add it to the sliced quantum circuit
                 new_qc_data.append(instruction)
