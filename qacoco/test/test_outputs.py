@@ -64,8 +64,21 @@ def convert_counts_to_dataframe(result, counts):
     # Remove duplicated columns
     df = df.drop_duplicates()
 
-    # Sort dataframe to assure the same order of rows and reset index
-    df = df.iloc[df.apply(tuple, axis=1).sort_values().index].reset_index(drop=True)
+    #
+    # Sort dataframe to assure the same order of rows
+    #
+    # Clone it
+    df_tmp = df.copy()
+    # Make columns unique
+    df_tmp.columns = [f"col{i}" for i in range(len(df_tmp.columns))]
+    # Sort all rows by all columns
+    df_sorted = df_tmp.sort_values(by=list(df_tmp.columns))
+    # Fix indexes
+    df_sorted = df_sorted.reset_index(drop=True)
+    # Revert column names to their original name
+    df_sorted.columns = df.columns
+    # Replace original object
+    df = df_sorted
 
     return(df)
 
