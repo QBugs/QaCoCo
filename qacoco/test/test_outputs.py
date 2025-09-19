@@ -74,71 +74,71 @@ def template(original_program_path: str, instrumented_program_path: str):
     # in the original and the instrumented program
     assert pd.DataFrame.equals(df_orig, df_instr)
 
-def test_original_vs_transpiled_output_ccx():
+def test_original_vs_instrumented_output_ccx():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm')
 
-def test_original_vs_transpiled_output_cx():
+def test_original_vs_instrumented_output_cx():
     template('example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.qasm')
 
-def test_original_vs_transpiled_output_cp():
+def test_original_vs_instrumented_output_cp():
     template('example-to-be-instrumented-by-cp.qasm', 'example-instrumented-by-cp.qasm')
 
-def test_original_vs_transpiled_output_cy():
+def test_original_vs_instrumented_output_cy():
     template('example-to-be-instrumented-by-cy.qasm', 'example-instrumented-by-cy.qasm')
 
-def test_original_vs_transpiled_output_cz():
+def test_original_vs_instrumented_output_cz():
     template('example-to-be-instrumented-by-cz.qasm', 'example-instrumented-by-cz.qasm')
 
-def test_original_vs_transpiled_output_ch():
+def test_original_vs_instrumented_output_ch():
     template('example-to-be-instrumented-by-ch.qasm', 'example-instrumented-by-ch.qasm')
 
-def test_original_vs_transpiled_output_crx():
+def test_original_vs_instrumented_output_crx():
     template('example-to-be-instrumented-by-crx.qasm', 'example-instrumented-by-crx.qasm')
 
-def test_original_vs_transpiled_output_cry():
+def test_original_vs_instrumented_output_cry():
     template('example-to-be-instrumented-by-cry.qasm', 'example-instrumented-by-cry.qasm')
 
-def test_original_vs_transpiled_output_crz():
+def test_original_vs_instrumented_output_crz():
     template('example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.qasm')
 
-def test_original_vs_transpiled_output_cu1():
+def test_original_vs_instrumented_output_cu1():
     template('example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.qasm')
 
-def test_original_vs_transpiled_output_rccx():
+def test_original_vs_instrumented_output_rccx():
     template('example-to-be-instrumented-by-rccx.qasm', 'example-instrumented-by-rccx.qasm')
 
-def test_original_vs_transpiled_output_cswap():
+def test_original_vs_instrumented_output_cswap():
     template('example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.qasm')
 
-def test_original_vs_transpiled_output_cu():
+def test_original_vs_instrumented_output_cu():
     template('example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.qasm')
 
-def test_original_vs_transpiled_output_cu3():
+def test_original_vs_instrumented_output_cu3():
     template('example-to-be-instrumented-by-cu3.qasm', 'example-instrumented-by-cu3.qasm')
 
-def test_original_vs_transpiled_output_cx_ccx():
+def test_original_vs_instrumented_output_cx_ccx():
     template('example-to-be-instrumented-by-cx-ccx.qasm', 'example-instrumented-by-cx-ccx.qasm')
 
-def test_original_vs_transpiled_output_rcccx():
+def test_original_vs_instrumented_output_rcccx():
     template('example-to-be-instrumented-by-rcccx.qasm', 'example-instrumented-by-rcccx.qasm')
 
-def test_original_vs_transpiled_output_cs():
+def test_original_vs_instrumented_output_cs():
     template('example-to-be-instrumented-by-cs.qasm', 'example-instrumented-by-cs.qasm')
 
-def test_original_vs_transpiled_output_dcx():
+def test_original_vs_instrumented_output_dcx():
     template('example-to-be-instrumented-by-dcx.qasm', 'example-instrumented-by-dcx.qasm')
 
-def test_original_vs_transpiled_output_ccz():
+def test_original_vs_instrumented_output_ccz():
     template('example-to-be-instrumented-by-ccz.qasm', 'example-instrumented-by-ccz.qasm')
 
-def test_original_vs_transpiled_output_ecr():
+def test_original_vs_instrumented_output_ecr():
     template('example-to-be-instrumented-by-ecr.qasm', 'example-instrumented-by-ecr.qasm')
 
-def test_original_vs_transpiled_output_csdg():
+def test_original_vs_instrumented_output_csdg():
     template('example-to-be-instrumented-by-csdg.qasm', 'example-instrumented-by-csdg.qasm')
 
-def test_original_vs_transpiled_output_csx():
+def test_original_vs_instrumented_output_csx():
     template('example-to-be-instrumented-by-csx.qasm', 'example-instrumented-by-csx.qasm')
 
-def test_original_vs_transpiled_output_c3sx():
+def test_original_vs_instrumented_output_c3sx():
     template('example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx.qasm')
