@@ -36,8 +36,6 @@ def convert_counts_to_dataframe(result, counts):
     # Create empty dataframe with cregs' names
     df = pd.DataFrame(columns=cregs)
 
-    # Get measurement results, i.e., counts
-    counts = result.get_counts()
     # Turn counts into rows
     for key, val in counts.items():
         # Remove any white/blank space
