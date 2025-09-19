@@ -56,6 +56,9 @@ def convert_counts_to_dataframe(result, counts):
     # Remove any column that corresponds to the cregs added by the instrumentation
     df = df.drop(df.filter(regex=PATTERN_CREG_INSTRUMENT).columns, axis=1)
 
+    # Remove duplicated columns
+    df = df.drop_duplicates()
+
     return(df)
 
 def template(original_program_path: str, instrumented_program_path: str, input_data_file_path: str):
