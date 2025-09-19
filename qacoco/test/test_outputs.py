@@ -37,7 +37,7 @@ def convert_counts_to_dataframe(result, counts):
     df = pd.DataFrame(columns=cregs)
 
     # Turn counts into rows
-    for key, val in counts.items():
+    for key in counts:
         # Remove any white/blank space
         row = key.replace(' ', '')
         # Distribute counts across the columns
