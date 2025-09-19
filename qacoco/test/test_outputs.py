@@ -42,6 +42,8 @@ def convert_counts_to_dataframe(result, counts):
         row = key.replace(' ', '')
         # Distribute counts across the columns
         row = list(row)
+        # Revert it, as the qregs are measured in opposite order
+        row = row[::-1]
         # Append counts
         df.loc[len(df)] = row
 
