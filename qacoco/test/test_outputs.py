@@ -1,48 +1,75 @@
 import os
 from pathlib import Path
+import pandas as pd
 
-from qiskit import QuantumCircuit
+from qiskit import transpile
+from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit_aer import AerSimulator
 
-from qacoco import PATTERN_CREG_INSTRUMENT
+from qacoco.constants import PATTERN_CREG_INSTRUMENT
 
+TEST_SCRIPT_DIR: Path = Path(os.path.dirname(os.path.realpath(__file__)))
 
-def is_file_nonempty(path):
-    return path.is_file() and path.stat().st_size > 0
+SEED=0
+SHOTS=1024
 
-TEST_SCRIPT_DIR: Path      = Path(os.path.dirname(os.path.realpath(__file__)))
-CLI_SCRIPT_FILE_PATH: Path = Path(os.path.join(TEST_SCRIPT_DIR, '..', 'cli.py'))
-assert is_file_nonempty(CLI_SCRIPT_FILE_PATH) == True
+def run_program(program_path: str):
+    # Init a simulator
+    simulator   = AerSimulator(seed_simulator=SEED)
 
-def template(original_program_path: str, transpiled_program_path: str):
-
-    # Get original measurement values
-    qc_orig = QuantumCircuit.from_qasm_file(os.path.join(TEST_SCRIPT_DIR, 'input', original_program_path))
-    simulator = AerSimulator()
-    job = simulator.run(qc_orig, shots=1000)
+    # Run program
+    qc     = load(filename=program_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+    qc     = transpile(qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=SEED, optimization_level=3)
+    job    = simulator.run(qc, shots=SHOTS, seed_simulator=SEED)
     result = job.result()
-    original_measurerements = result.get_counts()
+    counts = result.get_counts()
 
-    # Get transpiled measurement counts
-    qc_trans = QuantumCircuit.from_qasm_file(os.path.join(TEST_SCRIPT_DIR, 'output', transpiled_program_path))
-    job = simulator.run(qc_trans, shots=1000)
-    result = job.result()
-    transpiled_measurements = result.get_counts()
-    transpiled_measurements = {key.replace(' ', ''): value for key, value in transpiled_measurements.items()}
+    return(result, counts)
 
-    # Get size of original cregs that we did not insert
-    cregs = [creg for creg in qc_trans.cregs if bool(PATTERN_CREG_INSTRUMENT.match(creg.name)) == False]
-    output_qubits = sum([creg.size for creg in cregs])
+def convert_counts_to_dataframe(result, counts):
+    # Get cregs
+    assert len(result.results) == 1
+    cregs = result.results[0].header['creg_sizes']
+    print("Cregs: %s", cregs)
+    # Flatten cregs into column names
+    cregs = [name for name, count in cregs for _ in range(count)]
+    # Create empty dataframe with cregs' names
+    df = pd.DataFrame(columns=cregs)
 
-    # Slice the transpiled measurements to only keep the original cregs
-    sliced_transpiled_measurements = dict()
-    for meas in transpiled_measurements:
-        new_meas = meas[:output_qubits]
-        sliced_transpiled_measurements[new_meas] = transpiled_measurements[meas]
+    # Get measurement results, i.e., counts
+    counts = result.get_counts()
+    # Turn counts into rows
+    for key, val in counts.items():
+        # Remove any white/blank space
+        row = key.replace(' ', '')
+        # Distribute counts across the columns
+        row = list(row)
+        # Append counts
+        df.loc[len(df)] = row
 
-    # Assert original vs transpiled measurements
-    assert sliced_transpiled_measurements == original_measurerements
+    # Remove any column that corresponds to the cregs added by the instrumentation
+    df = df.drop(df.filter(regex=PATTERN_CREG_INSTRUMENT).columns, axis=1)
 
+    return(df)
+
+def template(original_program_path: str, instrumented_program_path: str):
+    # Run original program
+    result_orig, counts_orig = run_program(os.path.join(TEST_SCRIPT_DIR, 'input', original_program_path))
+    print("Result (original): %s", result_orig)
+    print("Counts (original): %s", counts_orig)
+    df_orig = convert_counts_to_dataframe(result_orig, counts_orig)
+    print("Dataframe (original):\n%s", df_orig)
+
+    # Run instrumented program
+    result_instr, counts_instr = run_program(os.path.join(TEST_SCRIPT_DIR, 'output', instrumented_program_path))
+    print("Result (instrumented): %s", result_instr)
+    print("Counts (original): %s", counts_instr)
+    df_instr = convert_counts_to_dataframe(result_instr, counts_instr)
+    print("Dataframe (instrumented):\n%s", df_instr)
+
+    # Data of cregs (not introduced by the instrumentation) should be the same
+    # in the original and the instrumented program
+    assert pd.DataFrame.equals(df_orig, df_instr)
 
 def test_original_vs_transpiled_output_ccx():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm')
