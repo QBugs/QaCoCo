@@ -93,7 +93,7 @@ def template(original_program_path: str, instrumented_program_path: str, input_d
     # Run instrumented program
     result_instr, counts_instr = run_program(os.path.join(TEST_SCRIPT_DIR, 'output', instrumented_program_path), None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
     print(f"Result (instrumented): {result_instr}")
-    print(f"Counts (original): {counts_instr}")
+    print(f"Counts (instrumented): {counts_instr}")
     df_instr = convert_counts_to_dataframe(result_instr, counts_instr)
     print(f"Dataframe (instrumented):\n{df_instr}")
 
