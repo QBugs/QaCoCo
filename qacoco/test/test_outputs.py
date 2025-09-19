@@ -29,7 +29,7 @@ def run_program(program_path: str):
 def convert_counts_to_dataframe(result, counts):
     # Get cregs
     assert len(result.results) == 1
-    cregs = result.results[0].header.creg_sizes
+    cregs = result.results[0].header['creg_sizes']
     print("Cregs: %s", cregs)
     # Flatten cregs into column names
     cregs = [name for name, count in cregs for _ in range(count)]
