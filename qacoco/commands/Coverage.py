@@ -139,9 +139,6 @@ class Coverage(Command):
         qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
-        # Remove measures at the end of the circuit, if any
-        qc.remove_final_measurements()
-
         if input_data_file_path is not None:
             # Load input data
             input_data_qc = load(filename=input_data_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
@@ -150,10 +147,6 @@ class Coverage(Command):
             self._log.debug("Input data:\n%s", lambda: input_data_qc.draw())
             # Prepend the input circuit to the circuit under test
             qc.compose(input_data_qc, front=True, inplace=True)
-
-        # Measure all qubits
-        qc.measure_all()
-        self._log.debug("Circuit that is going to be executed:\n%s", lambda: qc.draw())
 
         # Run circuit on the simulator
         # Initialize simulator
