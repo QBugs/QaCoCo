@@ -70,9 +70,13 @@ def template(original_program_path: str, instrumented_program_path: str):
     df_instr = convert_counts_to_dataframe(result_instr, counts_instr)
     print("Dataframe (instrumented):\n%s", df_instr)
 
+    # Sort Dataframes to assure the same order of rows and reset index
+    df_orig_sorted = df_orig.iloc[df_orig.apply(tuple, axis=1).sort_values().index].reset_index(drop=True)
+    df_instr_sorted = df_instr.iloc[df_instr.apply(tuple, axis=1).sort_values().index].reset_index(drop=True)
+
     # Data of cregs (not introduced by the instrumentation) should be the same
     # in the original and the instrumented program
-    assert pd.DataFrame.equals(df_orig, df_instr)
+    assert pd.DataFrame.equals(df_orig_sorted, df_instr_sorted)
 
 def test_original_vs_instrumented_output_ccx():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm')
