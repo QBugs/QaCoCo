@@ -55,8 +55,12 @@ def convert_counts_to_dataframe(result, counts):
 
     # Remove any column that corresponds to the cregs added by the instrumentation
     df = df.drop(df.filter(regex=PATTERN_CREG_INSTRUMENT).columns, axis=1)
+
     # Remove duplicated columns
     df = df.drop_duplicates()
+
+    # Sort dataframe to assure the same order of rows and reset index
+    df = df.iloc[df.apply(tuple, axis=1).sort_values().index].reset_index(drop=True)
 
     return(df)
 
@@ -76,13 +80,9 @@ def template(original_program_path: str, instrumented_program_path: str, input_d
     df_instr = convert_counts_to_dataframe(result_instr, counts_instr)
     print("Dataframe (instrumented):\n", df_instr)
 
-    # Sort Dataframes to assure the same order of rows and reset index
-    df_orig_sorted = df_orig.iloc[df_orig.apply(tuple, axis=1).sort_values().index].reset_index(drop=True)
-    df_instr_sorted = df_instr.iloc[df_instr.apply(tuple, axis=1).sort_values().index].reset_index(drop=True)
-
     # Data of cregs (not introduced by the instrumentation) should be the same
     # in the original and the instrumented program
-    assert pd.DataFrame.equals(df_orig_sorted, df_instr_sorted)
+    assert pd.DataFrame.equals(df_orig, df_instr)
 
 def test_original_vs_transpiled_output_ccx():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm', 'ucnot_3q_input.qasm')
