@@ -2,6 +2,9 @@
 
 import argparse
 import pathlib
+import os
+import random
+import numpy as np
 
 from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit import QuantumCircuit, QuantumRegister, transpile
@@ -17,6 +20,13 @@ class GateInstrumentation:
     def __init__(self, _gates_instrumentable: list):
         self._gates_instrumentable = _gates_instrumentable
         self._log = logging.getLogger(__file__)
+
+        # Set environment-level seed (affects Python's hash functions)
+        os.environ['PYTHONHASHSEED'] = str(0)
+        # Set seed for Python's random module
+        random.seed(0)
+        # Set seed for NumPy
+        np.random.seed(0)
 
     """
     :param qc: QuantumCircuit object to apply the instrumentation.
