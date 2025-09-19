@@ -22,7 +22,7 @@ def run_program(program_path: str, input_data_file_path: str | None = None):
     # Load input data, if any
     if input_data_file_path != None:
         input_data_qc = load(filename=input_data_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
-        print("Input data as circuit:\n", input_data_qc.draw())
+        print(f"Input data as circuit:\n{input_data_qc.draw()}")
         # Prepend the input circuit to the circuit under test
         qc.compose(input_data_qc, front=True, inplace=True)
 
@@ -41,7 +41,7 @@ def convert_counts_to_dataframe(result, counts):
         cregs = result.results[0].header.creg_sizes
     except AttributeError:
         cregs = result.results[0].header['creg_sizes']
-    print("Cregs: %s", cregs)
+    print(f"Cregs: {cregs}")
     # Flatten cregs into column names
     cregs = [name for name, count in cregs for _ in range(count)]
     # Create empty dataframe with cregs' names
@@ -85,17 +85,17 @@ def convert_counts_to_dataframe(result, counts):
 def template(original_program_path: str, instrumented_program_path: str, input_data_file_path: str | None = None):
     # Run original program
     result_orig, counts_orig = run_program(os.path.join(TEST_SCRIPT_DIR, 'input', original_program_path), None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
-    print("Result (original): %s", result_orig)
-    print("Counts (original): %s", counts_orig)
+    print(f"Result (original): {result_orig}")
+    print(f"Counts (original): {counts_orig}")
     df_orig = convert_counts_to_dataframe(result_orig, counts_orig)
-    print("Dataframe (original):\n%s", df_orig)
+    print(f"Dataframe (original):\n{df_orig}")
 
     # Run instrumented program
     result_instr, counts_instr = run_program(os.path.join(TEST_SCRIPT_DIR, 'output', instrumented_program_path), None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
-    print("Result (instrumented): %s", result_instr)
-    print("Counts (original): %s", counts_instr)
+    print(f"Result (instrumented): {result_instr}")
+    print(f"Counts (original): {counts_instr}")
     df_instr = convert_counts_to_dataframe(result_instr, counts_instr)
-    print("Dataframe (instrumented):\n%s", df_instr)
+    print(f"Dataframe (instrumented):\n{df_instr}")
 
     # Data of cregs (not introduced by the instrumentation) should be the same
     # in the original and the instrumented program
