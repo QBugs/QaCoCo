@@ -22,6 +22,7 @@ def template(monkeypatch, input: str,
     # Create temporary files
     tmp_output_file: Path       = Path(tempfile.NamedTemporaryFile().name)
     tmp_components_file: Path   = Path(tempfile.NamedTemporaryFile().name)
+    tmp_measurements_file: Path = Path(tempfile.NamedTemporaryFile().name)
     tmp_matrix_file: Path       = Path(tempfile.NamedTemporaryFile().name)
 
     try:
@@ -31,6 +32,7 @@ def template(monkeypatch, input: str,
             '--input-file', os.path.join(TEST_SCRIPT_DIR, 'output', input),
             '--output-file', str(tmp_output_file),
             '--output-components-file', str(tmp_components_file),
+            '--output-measurements-file', str(tmp_measurements_file),
             '--output-matrix-file', str(tmp_matrix_file)
         ])
 
@@ -40,6 +42,7 @@ def template(monkeypatch, input: str,
         # Assert automatically generated files
         assert is_file_nonempty(tmp_output_file) == True
         assert is_file_nonempty(tmp_components_file) == True
+        assert is_file_nonempty(tmp_measurements_file) == True
         assert is_file_nonempty(tmp_matrix_file) == True
 
         # Assert computed coverage values
@@ -59,7 +62,7 @@ def template(monkeypatch, input: str,
 
     finally:
         # Remove temporary files
-        for tmp_file in [tmp_output_file, tmp_components_file, tmp_matrix_file]:
+        for tmp_file in [tmp_output_file, tmp_components_file, tmp_measurements_file, tmp_matrix_file]:
             tmp_file.unlink(missing_ok=True)
 
 def test_one_cx_50_condition_coverage_50_decision_coverage(monkeypatch):

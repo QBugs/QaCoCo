@@ -30,6 +30,7 @@ class Coverage(Command):
         self.parser.add_argument('--seed', help='Seed used by the simulator', required=False, nargs='?', type=int, default=0)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-components-file', action='store', help="Path to where the set of instrumented components will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-matrix-file', action='store', help="Path to where the coverage matrix will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
@@ -126,6 +127,7 @@ class Coverage(Command):
         seed: int = args.seed
         output_file_path: str = args.output_file.as_posix()
         output_components_file_path: str = args.output_components_file.as_posix()
+        output_measurements_file_path: str = args.output_measurements_file.as_posix()
         output_matrix_file_path: str = args.output_matrix_file.as_posix()
 
         # Set environment-level seed (affects Python's hash functions)
@@ -186,6 +188,8 @@ class Coverage(Command):
             df.loc[len(df)] = [int(r) for r in row]
 
         self._log.debug("Dataframe (original):\n%s", df)
+        df.to_csv(output_measurements_file_path, sep=' ', index=False, header=True)
+
         # Remove any column that does not correspond to the cregs added by the instrumentation
         df = df.filter(regex=PATTERN_CREG_INSTRUMENT)
         self._log.debug("Dataframe (after removing cregs not related to the instrumentation):\n%s", df)
