@@ -1,5 +1,6 @@
 """ Coverage command. """
 
+import sys
 import argparse
 import pathlib
 import random
@@ -29,14 +30,13 @@ class Coverage(Command):
         self.parser.add_argument('--seed', help='Seed used by the simulator', required=False, nargs='?', type=int, default=0)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-components-file', action='store', help="Path to where the set of instrumented components will be written", required=True, type=pathlib.Path)
-        self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-matrix-file', action='store', help="Path to where the coverage matrix will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
-    def __compute_program_condition_coverage(self, matrix, cgates):
+    def __compute_program_condition_coverage(self, matrix):
         numerator = 0
         denominator = 0
-        for cgate in set(cgates):
+        for cgate in set(matrix.columns):
             # Get cgate's coverage data
             cgate_coverage_matrix = matrix.loc[:, matrix.columns == cgate]
             self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
@@ -56,10 +56,10 @@ class Coverage(Command):
         assert coverage >= 0.0 and coverage <= 1.0
         return(numerator, denominator, coverage)
 
-    def __compute_program_decision_coverage(self, matrix, cgates):
+    def __compute_program_decision_coverage(self, matrix):
         numerator = 0
         denominator = 0
-        for cgate in set(cgates):
+        for cgate in set(matrix.columns):
             # Get cgate's coverage data
             cgate_coverage_matrix = matrix.loc[:, matrix.columns == cgate]
             self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
@@ -70,11 +70,12 @@ class Coverage(Command):
             # Is the 111...111 bitstring in the slice?  If so, the true decision/branch
             # has been covered
             a = np.array([1] * num_cx_gates)
-            true_branch = 1 if (cov == a).all(1).any() else 0
+            true_branch = 1 if a in cov.values else 0
             # Remove the 111...111 bitstring from the slice, if any, and check whether
             # there is any other interaction with the branch.  If so, the false decision/branch
             # has been covered
-            false_branch = 1 if len(cov[~(cov == a).all(axis=1)].index) > 0 else 0
+            b = np.array([0] * num_cx_gates)
+            false_branch = 1 if b in cov.values else 0
             # Append data
             numerator += (true_branch + false_branch)
             denominator += 2
@@ -85,10 +86,10 @@ class Coverage(Command):
         assert coverage >= 0.0 and coverage <= 1.0
         return(numerator,denominator,coverage)
 
-    def __compute_program_path_coverage(self, matrix, cgates):
+    def __compute_program_path_coverage(self, matrix):
         numerator = 0
         denominator = 0
-        for cgate in set(cgates):
+        for cgate in set(matrix.columns):
             # Get cgate's coverage data
             cgate_coverage_matrix = matrix.loc[:, matrix.columns == cgate]
             self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
@@ -125,7 +126,6 @@ class Coverage(Command):
         seed: int = args.seed
         output_file_path: str = args.output_file.as_posix()
         output_components_file_path: str = args.output_components_file.as_posix()
-        output_measurements_file_path: str = args.output_measurements_file.as_posix()
         output_matrix_file_path: str = args.output_matrix_file.as_posix()
 
         # Set environment-level seed (affects Python's hash functions)
@@ -149,91 +149,80 @@ class Coverage(Command):
             qc.compose(input_data_qc, front=True, inplace=True)
 
         # Run circuit on the simulator
-        # Initialize simulator
         simulator = AerSimulator(seed_simulator=seed)
 
         # Run multiple shots at once
         result = simulator.run(qc, shots=num_shots, seed_simulator=seed).result()
         self._log.debug("Result: %s", result)
+
+        #
+        # Convert the results computed by the simulator into a dataframe where
+        # each colum represents each creg measured
+        #
+
+        # Get cregs
+        assert len(result.results) == 1
+        cregs = result.results[0].header['creg_sizes']
+        assert len(cregs) == len(qc.cregs)
+        self._log.debug("Cregs: %s", cregs)
+        # Flatten cregs into column names
+        cregs = [name for name, count in cregs for _ in range(count)]
+        assert sorted(set(cregs)) == sorted([creg.name for creg in qc.cregs])
+        # Create empty dataframe with cregs' names
+        df = pd.DataFrame(columns=cregs)
+
         # Get measurement results, i.e., counts
         counts = result.get_counts()
-        # Sort counts by qubit id, in case they are not sorted
-        counts = dict(sorted(counts.items()))
-        # Remove any space in any key
-        counts = {key.replace(' ', ''): value for key, value in counts.items()}
         self._log.debug("Counts: %s", counts)
+        # Turn counts into rows
+        for key, val in counts.items():
+            # Remove any white/blank space
+            row = key.replace(' ', '')
+            # Distribute counts across the columns
+            row = list(row)
+            # Revert it, as the qregs are measured in opposite order
+            row = row[::-1]
+            # Append counts
+            df.loc[len(df)] = [int(r) for r in row]
+
+        self._log.debug("Dataframe (original):\n%s", df)
+        # Remove any column that does not correspond to the cregs added by the instrumentation
+        df = df.filter(regex=PATTERN_CREG_INSTRUMENT)
+        self._log.debug("Dataframe (after removing cregs not related to the instrumentation):\n%s", df)
 
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed
         fd = open(output_components_file_path, 'w')
-        cgates = []
-        for creg in qc.cregs:
-            if bool(PATTERN_CREG_INSTRUMENT.match(creg.name)) == True:
-                # Write component to the provided file
-                name, index, cxindex = parse_creg_name(creg.name)
-                component = component_name(name, index, cxindex)
-                self._log.debug("%s", component)
-                fd.write(f"{component}\n")
-                # Given that a quantum control gate, e.g., cx, ccx, etc., might have
-                # a different number of control qubits (e.g., cx has one, ccx has two),
-                # we must keep the location of such control qubits to compute coverage
-                cgates_name = "{}{}{}".format(name, GATE_NAME_SEPARATOR, index)
-                cgates.append(cgates_name)
-        fd.close()
-        number_of_components = len(cgates)
-        assert number_of_components > 0
-        self._log.debug("%s", cgates)
+        for creg_id in list(df.columns):
+            assert bool(PATTERN_CREG_INSTRUMENT.match(creg_id)) == True
+            # Write component to the provided file
+            name, index, cxindex = parse_creg_name(creg_id)
+            component = component_name(name, index, cxindex)
+            self._log.debug("%s", component)
+            fd.write(f"{component}\n")
 
-        # Print out to the provide file, the measurements of the circuit with a
-        # little tweak so that anyone could easily identify the qubits that are
-        # part of the instrumentation.  Given a dictionary of measurements, e.g.,
-        #   {'000': 505, '111': 495}
-        # it is converted to
-        #   {'0|00': 505, '1|11': 495}
-        # where the first qubit (or in other words, all qubits before `|`) is
-        # qubit that is part of the instrumentation procedure.
-        impr_counts = dict()
-        for meas in counts:
-            new_meas = meas[:number_of_components] + '|' + meas[number_of_components:]
-            impr_counts[new_meas] = counts[meas]
-        fd = open(output_measurements_file_path, 'w')
-        self._log.debug("%s", impr_counts)
-        fd.write(f"{impr_counts}\n")
-        fd.close()
-        number_of_rows = len(counts)
-        assert number_of_rows > 0
+            # Given that a quantum control gate, e.g., cx, ccx, etc., might have
+            # a different number of control qubits (e.g., cx has one, ccx has two),
+            # we must keep the location of such control qubits to compute coverage
+            creg_short_id = "{}{}{}".format(name, GATE_NAME_SEPARATOR, index)
+            self._log.debug("%s", creg_short_id)
+            # Rename column in df
+            df = df.rename(columns={creg_id: creg_short_id})
+        self._log.debug("Dataframe (after renaming columns):\n%s", df)
 
-        # Compute coverage matrix, using a mix of NumPy and Pandas for speed
-        columns = cgates + ['probability']
-        number_of_columns = len(columns)
-        matrix = np.zeros((number_of_rows, number_of_columns), dtype=float) # Preallocate a NumPy array
-        for i, meas in enumerate(counts):
-            # Get quantum registers that hold instrumentation data as a bitstring
-            qregs_as_bitstring = meas[:number_of_components]
-            # Revert it, as the qregs are measured in opposite order
-            qregs_as_bitstring = qregs_as_bitstring[::-1]
-            # Convert the '0' and '1' into integers, i.e., 0 and 1, respectively
-            qregs_as_list_int = [int(qubit) for qubit in qregs_as_bitstring]
-            # Compute probability
-            probability = counts[meas] / num_shots
-            # Append coverage and probability
-            matrix[i] = qregs_as_list_int + [probability]
-        # Convert matrix to Pandas' dataframe, so that we have named columns
-        matrix = pd.DataFrame(matrix, columns=columns)
-        self._log.debug(f"Coverage matrix\n{matrix}")
-        # Print out to the provided file, the computed coverage matrix
-        matrix.to_csv(output_matrix_file_path, sep=' ', index=False, header=False)
+        # Print out to the provided file, the coverage matrix
+        df.to_csv(output_matrix_file_path, sep=' ', index=False, header=False)
 
         # Compute condition coverage
-        condition_coverage = self.__compute_program_condition_coverage(matrix, cgates)
+        condition_coverage = self.__compute_program_condition_coverage(df)
         self._log.debug("Overall condition coverage %s", condition_coverage)
 
         # Compute decision coverage
-        decision_coverage = self.__compute_program_decision_coverage(matrix, cgates)
+        decision_coverage = self.__compute_program_decision_coverage(df)
         self._log.debug("Overall decision coverage %s", decision_coverage)
 
         # Compute path coverage
-        path_coverage = self.__compute_program_path_coverage(matrix, cgates)
+        path_coverage = self.__compute_program_path_coverage(df)
         self._log.debug("Overall path coverage %s", path_coverage)
 
         # Print out to the provided file, the computed coverage

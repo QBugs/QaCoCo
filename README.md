@@ -128,7 +128,7 @@ options:
 
 ```
 usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE --output-components-file OUTPUT_COMPONENTS_FILE
-                    --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-matrix-file OUTPUT_MATRIX_FILE
+                    --output-matrix-file OUTPUT_MATRIX_FILE
 
 options:
   -h, --help            show this help message and exit
@@ -144,8 +144,6 @@ options:
                         Path to where the coverage value will be written
   --output-components-file OUTPUT_COMPONENTS_FILE
                         Path to where the set of instrumented components will be written
-  --output-measurements-file OUTPUT_MEASUREMENTS_FILE
-                        Path to where the measurements will be written
   --output-matrix-file OUTPUT_MATRIX_FILE
                         Path to where the coverage matrix will be written
 ```
@@ -295,7 +293,6 @@ qacoco coverage \
   --input-file example-instrumented.qasm \
   --output-file example-coverage.csv \
   --output-components-file example-components.txt \
-  --output-measurements-file example-measurements.txt \
   --output-matrix-file example-matrix.txt
 ```
 
@@ -309,11 +306,6 @@ ccx:0#3
 ccx:0#4
 ccx:0#5
 ccx:0#6
-```
-
-- `example-measurements.txt`, the measurements at the end of the circuit, e.g.:
-```
-{'000000|0000': 10}
 ```
 
 - `example-matrix.txt`, the coverage matrix, where each rows (expect the last one) report the coverage of the component in the correspondent column. The last column is the probability of coverage reported in the other columns. For example:
