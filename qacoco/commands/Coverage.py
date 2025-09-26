@@ -66,17 +66,10 @@ class Coverage(Command):
             self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
             # Remove duplicates
             cov = cgate_coverage_matrix.drop_duplicates()
-            # Compute number of cx gates, i.e., number of columns in the dataframe
-            num_cx_gates = len(cov.columns)
-            # Is the 111...111 bitstring in the slice?  If so, the true decision/branch
-            # has been covered
-            a = np.array([1] * num_cx_gates)
-            true_branch = 1 if a in cov.values else 0
-            # Remove the 111...111 bitstring from the slice, if any, and check whether
-            # there is any other interaction with the branch.  If so, the false decision/branch
-            # has been covered
-            b = np.array([0] * num_cx_gates)
-            false_branch = 1 if b in cov.values else 0
+            # Is there a 1 in the control qubit, i.e., in the first qubit?
+            true_branch = 1 if (cov.iloc[:, -1] == 1).any() else 0
+            # Is there a 0 in the control qubit, i.e., in the first qubit?
+            false_branch = 1 if (cov.iloc[:, -1] == 0).any() else 0
             # Append data
             numerator += (true_branch + false_branch)
             denominator += 2
