@@ -5,15 +5,15 @@ import pathlib
 import os
 import random
 import numpy as np
+import pickle
 
-from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS
-from qiskit import QuantumCircuit, QuantumRegister, transpile
-from qiskit.circuit import Qubit, CircuitInstruction, Instruction, Clbit, ClassicalRegister
+from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
+from qiskit import QuantumCircuit, transpile
 from qiskit.circuit.library import *
+from qiskit.quantum_info import Pauli
 
 from .Command import *
 from ..util import *
-from ..constants import *
 
 class GateInstrumentation:
 
@@ -30,91 +30,68 @@ class GateInstrumentation:
 
     """
     :param qc: QuantumCircuit object to apply the instrumentation.
-    :return: None. The circuit is modified in place.
+    :return: A QuantumCircuit representing the instrumented circuit.
     """
-    def apply(self, qc: QuantumCircuit) -> None:
-        # Create new quantum circuit to hold the sliced instructions
-        tmp_transpiled_qc = QuantumCircuit(qc.qubits, qc.clbits)
-        # Create a quantum register
-        qreg = QuantumRegister(1, NAME_INJECTED_CREG)
-        qubit = Qubit(qreg, 0)
-        # Append the new quantum register to the quantum circuit under instrumentation
-        qc.add_bits([qubit])
-        qc.add_register(qreg)
-        # Create temporary array to build the instrumented quantum circuit incrementally
-        new_qc_data = []
-        for i, instruction in enumerate(qc.data):
+    def apply(self, qc: QuantumCircuit) -> QuantumCircuit:
+        # Create an empty quantum circuit to hold the instrumented circuit
+        instrumented_qc = qc.copy_empty_like()
+
+        # Create a Pauli Z operator
+        op = Pauli('Z')
+
+        for i, instruction in enumerate(qc.data, start=1):
             self._log.debug("%s %s %s", str(i), instruction.operation.name, str([qc.find_bit(q).index for q in instruction.qubits]))
             if instruction.operation.name not in self._gates_instrumentable:
-                # If the instruction is not one of the instrumentable gates, add it to the sliced quantum circuit
-                new_qc_data.append(instruction)
+                # If the instruction is not one of the controlled gates, add it to the instrumented circuit
+                instrumented_qc.append(instruction)
                 continue
-            # Reset sliced quantum circuit
-            tmp_transpiled_qc.data = []
-            # Add instruction to transpile to the sliced quantum circuit
-            tmp_transpiled_qc.data.append(instruction)
-            # Transpile instruction to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
+
+            # Create a temporary circuit to perform transpilation of the controlled gate
+            tmp_transpiled_qc = qc.copy_empty_like()
+            tmp_transpiled_qc.append(instruction)
+
+            # Transpile the controlled gate to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
             # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
             tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=3)
+
             transpiled_cx_index = 1
-            # Iterate over the sliced quantum circuit's instructions
+            # Iterate over the transpiled circuit
             for tmp_transpiled_instruction in tmp_transpiled_qc.data:
-                # Append the transpiled instruction to the temporary array
-                new_qc_data.append(tmp_transpiled_instruction)
+                # Append the transpiled instruction to the instrumented circuit
+                instrumented_qc.data.append(tmp_transpiled_instruction)
                 # Is instruction one of which we aim to instrument?
-                if tmp_transpiled_instruction.operation.name == "cx":
-                    # Create a classical register
-                    creg_name = build_creg_name(instruction.operation.name, i, transpiled_cx_index)
-                    creg = ClassicalRegister(1, creg_name)
-                    clbit = Clbit(creg, 0)
+                if tmp_transpiled_instruction.operation.name == 'cx':
+                    # Get the index of cx's control qubit
+                    control_qubit_index = qc.find_bit(tmp_transpiled_instruction.qubits[0]).index
 
-                    # Append the new classical register to the quantum circuit under instrumentation
-                    qc.add_bits([clbit])
-                    qc.add_register(creg)
+                    # Create a call to [save_expectation_value](https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.library.save_expectation_value.html)
+                    value_label = build_cx_value_label(instruction.operation.name, i, transpiled_cx_index)
+                    instrumented_qc.save_expectation_value(operator=op, qubits=[control_qubit_index], label=value_label)
 
-                    # Create a `CXGate` to the control qubit
-                    cx_instruction = CircuitInstruction(
-                        operation=Instruction(
-                            name=CXGate().name,
-                            num_qubits=2,
-                            num_clbits=0,
-                            params=[]
-                        ),
-                        qubits=[tmp_transpiled_instruction.qubits[0], qubit],
-                        clbits=[],
-                    )
-                    new_qc_data.append(cx_instruction)
+                    # Create a call to [save_probabilities](https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.library.save_probabilities.html)
+                    probability_label = build_cx_probability_label(instruction.operation.name, i, transpiled_cx_index)
+                    instrumented_qc.save_probabilities(qubits=[control_qubit_index], label=probability_label)
 
-                    # Create a `Measure` instruction to the injected qubit
-                    measure_instruction = CircuitInstruction(
-                        operation=Instruction(
-                            name=Measure().name,
-                            num_qubits=1,
-                            num_clbits=1,
-                            params=[]
-                        ),
-                        qubits=[qubit],
-                        clbits=[clbit],
-                    )
-                    new_qc_data.append(measure_instruction)
-
-                    # Create a `Reset` instruction to the injected qubit
-                    reset_instruction = CircuitInstruction(
-                        operation=Instruction(
-                            name=Reset().name,
-                            num_qubits=1,
-                            num_clbits=0,
-                            params=[]
-                        ),
-                        qubits=[qubit],
-                        clbits=[],
-                    )
-                    new_qc_data.append(reset_instruction)
-
+                    # Increment counter
                     transpiled_cx_index += 1
 
-        # Replace quantum circuit's gates with the temporary array which includes original and instrumented gates
-        qc.data = new_qc_data
+            # Instruction's control qubit *objects*
+            nctrl = instruction.operation.num_ctrl_qubits
+            control_qubits = instruction.qubits[:nctrl]
+            for j, control_qubit in enumerate(control_qubits, start=1):
+                # Instruction's control qubit index
+                control_qubit_index = qc.find_bit(control_qubit).index
+
+                # Create a call to [save_expectation_value](https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.library.save_expectation_value.html)
+                value_label = build_gate_value_label(instruction.operation.name, i, j)
+                instrumented_qc.save_expectation_value(operator=op, qubits=[control_qubit_index], label=value_label)
+
+                # Create a call to [save_probabilities](https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.library.save_probabilities.html)
+                probability_label = build_gate_probability_label(instruction.operation.name, i, j)
+                instrumented_qc.save_probabilities(qubits=[control_qubit_index], label=probability_label)
+
+        # Return the instrumented quantum circuit
+        return(instrumented_qc)
 
 class Instrument(Command):
 
@@ -147,14 +124,14 @@ class Instrument(Command):
         super().__init__('instrument')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
-        self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in QASM)')
-        self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
-        self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the instrumented quantum program will be written", required=True, type=pathlib.Path)
+        self.parser = subparsers.add_parser('instrument', help='Instrument a given a quantum program (written in OpenQASM)')
+        self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in OpenQASM)", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the instrumented quantum program will be serialized", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
     """
-    Instruments the QASM code in the given input file and writes the instrumented
-    code to the provided output file.
+    Instruments the OpenQASM code in the given input file and writes the instrumented
+    circuit to the provided output file.
     """
     def __call__(self, args: argparse.Namespace):
         self._log.debug("Executing %s", self.name)
@@ -168,10 +145,11 @@ class Instrument(Command):
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
 
         # Instrument it
-        GateInstrumentation(self._gates_instrumentable).apply(qc)
+        instrumented_qc = GateInstrumentation(self._gates_instrumentable).apply(qc)
         # Print out instrumented circuit
-        self._log.debug("Instrumented circuit:\n%s", lambda: qc.draw())
+        self._log.debug("Instrumented circuit:\n%s", lambda: instrumented_qc.draw())
 
-        # Write the instrumented code to the provided output file
+        # Write the instrumented circuit to the provided output file
         self._log.debug("Writting the instrumented circuit to %s", output_file_path)
-        dump(qc, output_file_path)
+        with open(output_file_path, 'wb') as fd:
+          pickle.dump(instrumented_qc, fd)

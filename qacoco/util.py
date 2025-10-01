@@ -2,10 +2,21 @@
 
 from .constants import *
 
-def build_creg_name(name: str, controlled_gate_index: int, transpiled_cx_index: int) -> str:
-    qreg_name = "{}_{}_{}_{}_{}".format(PREFIX_INJECTED_CREG, name, controlled_gate_index, "cx", transpiled_cx_index)
-    assert bool(PATTERN_CREG_INSTRUMENT.match(qreg_name)) == True
-    return qreg_name
+def build_gate_value_label(name: str, controlled_gate_index: int, index: int) -> str:
+    value_label = "{}_{}_value_{}".format(name, controlled_gate_index, index)
+    return(value_label)
+
+def build_cx_value_label(name: str, controlled_gate_index: int, transpiled_cx_index: int) -> str:
+    value_label = "{}_{}_cx_{}_value".format(name, controlled_gate_index, transpiled_cx_index)
+    return(value_label)
+
+def build_gate_probability_label(name: str, controlled_gate_index: int, index: int) -> str:
+    probability_label = "{}_{}_probability_{}".format(name, controlled_gate_index, index)
+    return(probability_label)
+
+def build_cx_probability_label(name: str, controlled_gate_index: int, transpiled_cx_index: int) -> str:
+    probability_label = "{}_{}_cx_{}_probability".format(name, controlled_gate_index, transpiled_cx_index)
+    return(probability_label)
 
 def parse_creg_name(qreg_name: str):
     assert bool(PATTERN_CREG_INSTRUMENT.match(qreg_name)) == True
