@@ -118,8 +118,7 @@ class Instrument(Command):
             RC3XGate().name,
             CSwapGate().name,
             RCCXGate().name,
-            ECRGate().name,
-            CXGate().name
+            ECRGate().name
         ]
         super().__init__('instrument')
 
