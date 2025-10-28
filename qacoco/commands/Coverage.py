@@ -237,8 +237,6 @@ class Coverage(Command):
         output_measurements_file_path: str = args.output_measurements_file.as_posix()
         output_matrix_file_path: str = args.output_matrix_file.as_posix()
 
-        # Set environment-level seed (affects Python's hash functions)
-        os.environ['PYTHONHASHSEED'] = str(seed)
         # Set seed for Python's random module
         random.seed(seed)
         # Set seed for NumPy

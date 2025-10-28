@@ -21,12 +21,12 @@ class GateInstrumentation:
         self._gates_instrumentable = _gates_instrumentable
         self._log = logging.getLogger(__file__)
 
-        # Set environment-level seed (affects Python's hash functions)
-        os.environ['PYTHONHASHSEED'] = str(0)
+        # Get environment-level seed
+        seed = int(os.environ['PYTHONHASHSEED']) if 'PYTHONHASHSEED' in os.environ else 0
         # Set seed for Python's random module
-        random.seed(0)
+        random.seed(seed)
         # Set seed for NumPy
-        np.random.seed(0)
+        np.random.seed(seed)
 
     """
     :param qc: QuantumCircuit object to apply the instrumentation.
