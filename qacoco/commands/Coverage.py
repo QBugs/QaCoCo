@@ -52,8 +52,8 @@ class Coverage(Command):
             group_cols = [c for c in values_cx.columns if c.startswith(prefix + '_')]
             subset = values_cx[group_cols]
             self._log.debug("Cx gates values for control gate %s is\n%s", prefix, subset)
-            print(f"\nGroup: {prefix}")
-            print(subset)
+            # print(f"\nGroup: {prefix}")
+            # print(subset)
             # Compute number of cx gates, i.e., number of columns in the subset dataframe
             num_cx_gates = len(subset.columns)
             denominator += num_cx_gates
@@ -84,6 +84,50 @@ class Coverage(Command):
         assert 0.0 <= coverage <= 1.0
 
         return numerator, denominator, coverage
+
+    def __compute_jain_index_condition_coverage(self, matrix):
+        numerator = 0
+        denominator = 0
+        # Get condition probabilities
+        probs_cols_cx = [c for c in matrix.columns if "_probability" in c and "cx" in c]
+        # print(probs_cols_cx)
+        probs_cx = matrix[probs_cols_cx]
+        # print(probs_cx)
+        # print(set(probs_cx.columns))
+        # Separate by controlled gate by finding unique prefixes
+        prefixes = sorted({self.get_prefix(c) for c in probs_cx.columns if '_' in c})
+        # Compute Jain's fairness index for condition coverage
+        for prefix in prefixes:
+            group_cols = [c for c in probs_cx.columns if c.startswith(prefix + '_')]
+            subset = probs_cx[group_cols]
+            self._log.debug("Cx gates probabilities for control gate %s is\n%s", prefix, subset)
+            # print(f"\nGroup: {prefix}")
+            # print(subset)
+            for cx_gate in set(probs_cx.columns):
+                # Get condition gate coverage data
+                cx_coverage_matrix = probs_cx.loc[:, probs_cx.columns == cx_gate]
+                self._log.debug("Coverage probability matrix of %s is\n%s", cx_gate, cx_coverage_matrix)
+                # print(cx_coverage_matrix)
+                # Get condition probabilities for cx gate
+                condition_prob_1 = cx_coverage_matrix.iloc[:, -1][0][0].astype(float)
+                condition_prob_0 = cx_coverage_matrix.iloc[:, -1][0][1].astype(float)
+                # print(condition_prob_1)
+                # print(condition_prob_0)
+                # Append data
+                numerator += condition_prob_0 + condition_prob_1
+                # print(numerator)
+                denominator += condition_prob_0 ** 2 + condition_prob_1 ** 2
+                # print(denominator)
+
+        # print(numerator)
+        # print(probs_cols_cx)
+        # print(len(probs_cols_cx))
+        # print(denominator)
+        jain_cc_index = numerator ** 2 / (2 * len(probs_cols_cx) * denominator)
+        # print(jain_cc_index)
+        assert 0.0 <= jain_cc_index <= 1.0
+
+        return jain_cc_index
 
     def __compute_program_decision_coverage(self, matrix):
         numerator = 0
@@ -118,6 +162,37 @@ class Coverage(Command):
         assert 0.0 <= coverage <= 1.0
 
         return numerator, denominator, coverage
+
+    def __compute_jain_index_decision_coverage(self, matrix):
+        numerator = 0
+        denominator = 0
+        # Get decision probabilities
+        prob_cols_no_cx = [c for c in matrix.columns if "_probability" in c and "cx" not in c]
+        # print(prob_cols_no_cx)
+        probs_no_cx = matrix[prob_cols_no_cx]
+        # print(probs_no_cx)
+        # print(set(probs_no_cx.columns))
+        # Compute Jain's fairness index for decision coverage
+        for decision_gate in set(probs_no_cx.columns):
+            # Get decision gate coverage data
+            decision_coverage_matrix = probs_no_cx.loc[:, probs_no_cx.columns == decision_gate]
+            self._log.debug("Coverage probability matrix of %s is\n%s", decision_gate, decision_coverage_matrix)
+            # print(decision_coverage_matrix)
+            # Get decision gate probabilities for both branches
+            decision_prob_1 = decision_coverage_matrix.iloc[:, -1][0][0].astype(float)
+            decision_prob_0 = decision_coverage_matrix.iloc[:, -1][0][1].astype(float)
+            # print(decision_prob_1)
+            # print(decision_prob_0)
+            # Append data
+            numerator += decision_prob_0 + decision_prob_1
+            denominator += decision_prob_0 ** 2 + decision_prob_1 ** 2
+        # print(numerator)
+        # print(len(probs_no_cx))
+        # print(denominator)
+        jain_dc_index = numerator ** 2 / 2 * len(probs_no_cx) * denominator
+        assert 0.0 <= jain_dc_index <= 1.0
+
+        return jain_dc_index
 
     def __compute_program_path_coverage(self, matrix):
         numerator = 0
@@ -217,7 +292,7 @@ class Coverage(Command):
 
         # --- Show them ---
         # print("Values DataFrame:\n", df_values, "\n")
-        # print("Probabilities DataFrame:\n", df_probs, "\n")
+        print("Probabilities DataFrame:\n", df_probs, "\n")
         # print("Counts DataFrame:\n", df_counts)
 
         # Write measurements to the provided file
@@ -250,9 +325,21 @@ class Coverage(Command):
         condition_coverage = self.__compute_program_condition_coverage(df_values)
         self._log.debug("Overall condition coverage %s", condition_coverage)
 
+        # Compute jair index for condition coverage
+        jain_cc_index = self.__compute_jain_index_condition_coverage(df_probs)
+        self._log.debug("Condition coverage Jain's fairness index %s", jain_cc_index)
+        print("JAIN CC Index:")
+        print(jain_cc_index)
+
         # Compute decision coverage
         decision_coverage = self.__compute_program_decision_coverage(df_values)
         self._log.debug("Overall decision coverage %s", decision_coverage)
+
+        # Compute jair index for decision coverage
+        jain_dc_index = self.__compute_jain_index_decision_coverage(df_probs)
+        self._log.debug("Decision coverage Jain's fairness index %s", jain_dc_index)
+        print("JAIN DC Index:")
+        print(jain_dc_index)
 
         # Compute path coverage
         path_coverage = self.__compute_program_path_coverage(df_values)
