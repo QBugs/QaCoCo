@@ -96,7 +96,7 @@ class GateInstrumentation:
 class Instrument(Command):
 
     def __init__(self):
-        self._gates_instrumentable = [
+        self._gates_instrumentable = {
             CXGate().name,
             CYGate().name,
             CZGate().name,
@@ -119,7 +119,7 @@ class Instrument(Command):
             CSwapGate().name,
             RCCXGate().name,
             ECRGate().name
-        ]
+        }
         super().__init__('instrument')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
