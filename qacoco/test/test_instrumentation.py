@@ -26,7 +26,7 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
         # Instrument it
         gate.apply(qc)
 
-        # Create binary file with the instrumented circuit
+        # Write to tmp file the instrumented circuit
         with open(tmp_file_path, 'wb') as fd:
             pickle.dump(qc, fd)
 
