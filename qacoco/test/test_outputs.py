@@ -1,8 +1,9 @@
 import os
 from pathlib import Path
+import pickle
 import pandas as pd
 
-from qiskit import transpile
+from qiskit import QuantumCircuit, transpile
 from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit_aer import AerSimulator
 
@@ -13,12 +14,21 @@ TEST_SCRIPT_DIR: Path = Path(os.path.dirname(os.path.realpath(__file__)))
 SEED=0
 SHOTS=1024
 
-def run_program(program_path: str, input_data_file_path: str | None = None):
-    # Init a simulator
-    simulator   = AerSimulator(seed_simulator=SEED)
-
+def load_qasm_program(program_path: str):
     # Load program
-    qc     = load(filename=program_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+    qc = load(filename=program_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+    return(qc)
+
+def load_ser_program(program_path: str):
+    # Load program
+    with open(program_path, 'rb') as f:
+        qc = pickle.load(f)
+    return(qc)
+
+def run_program(qc: QuantumCircuit, input_data_file_path: str | None = None):
+    # Init a simulator
+    simulator = AerSimulator(seed_simulator=SEED)
+
     # Load input data, if any
     if input_data_file_path != None:
         input_data_qc = load(filename=input_data_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
@@ -83,15 +93,20 @@ def convert_counts_to_dataframe(result, counts):
     return(df)
 
 def template(original_program_path: str, instrumented_program_path: str, input_data_file_path: str | None = None):
+    # Load original program
+    qc_orig  = load_qasm_program(os.path.join(TEST_SCRIPT_DIR, 'input', original_program_path))
+    # Load instrumented program
+    qc_instr = load_ser_program(os.path.join(TEST_SCRIPT_DIR, 'output', instrumented_program_path))
+
     # Run original program
-    result_orig, counts_orig = run_program(os.path.join(TEST_SCRIPT_DIR, 'input', original_program_path), None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
+    result_orig, counts_orig = run_program(qc_orig, None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
     print(f"Result (original): {result_orig}")
     print(f"Counts (original): {counts_orig}")
     df_orig = convert_counts_to_dataframe(result_orig, counts_orig)
     print(f"Dataframe (original):\n{df_orig}")
 
     # Run instrumented program
-    result_instr, counts_instr = run_program(os.path.join(TEST_SCRIPT_DIR, 'output', instrumented_program_path), None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
+    result_instr, counts_instr = run_program(qc_instr, None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
     print(f"Result (instrumented): {result_instr}")
     print(f"Counts (instrumented): {counts_instr}")
     df_instr = convert_counts_to_dataframe(result_instr, counts_instr)
@@ -102,139 +117,139 @@ def template(original_program_path: str, instrumented_program_path: str, input_d
     assert pd.DataFrame.equals(df_orig, df_instr)
 
 def test_original_vs_instrumented_output_ccx():
-    template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm')
+    template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser')
 
 def test_original_vs_instrumented_output_cx():
-    template('example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.qasm')
+    template('example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.ser')
 
 def test_original_vs_instrumented_output_cp():
-    template('example-to-be-instrumented-by-cp.qasm', 'example-instrumented-by-cp.qasm')
+    template('example-to-be-instrumented-by-cp.qasm', 'example-instrumented-by-cp.ser')
 
 def test_original_vs_instrumented_output_cy():
-    template('example-to-be-instrumented-by-cy.qasm', 'example-instrumented-by-cy.qasm')
+    template('example-to-be-instrumented-by-cy.qasm', 'example-instrumented-by-cy.ser')
 
 def test_original_vs_instrumented_output_cz():
-    template('example-to-be-instrumented-by-cz.qasm', 'example-instrumented-by-cz.qasm')
+    template('example-to-be-instrumented-by-cz.qasm', 'example-instrumented-by-cz.ser')
 
 def test_original_vs_instrumented_output_ch():
-    template('example-to-be-instrumented-by-ch.qasm', 'example-instrumented-by-ch.qasm')
+    template('example-to-be-instrumented-by-ch.qasm', 'example-instrumented-by-ch.ser')
 
 def test_original_vs_instrumented_output_crx():
-    template('example-to-be-instrumented-by-crx.qasm', 'example-instrumented-by-crx.qasm')
+    template('example-to-be-instrumented-by-crx.qasm', 'example-instrumented-by-crx.ser')
 
 def test_original_vs_instrumented_output_cry():
-    template('example-to-be-instrumented-by-cry.qasm', 'example-instrumented-by-cry.qasm')
+    template('example-to-be-instrumented-by-cry.qasm', 'example-instrumented-by-cry.ser')
 
 def test_original_vs_instrumented_output_crz():
-    template('example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.qasm')
+    template('example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.ser')
 
 def test_original_vs_instrumented_output_cu1():
-    template('example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.qasm')
+    template('example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.ser')
 
 def test_original_vs_instrumented_output_rccx():
-    template('example-to-be-instrumented-by-rccx.qasm', 'example-instrumented-by-rccx.qasm')
+    template('example-to-be-instrumented-by-rccx.qasm', 'example-instrumented-by-rccx.ser')
 
 def test_original_vs_instrumented_output_cswap():
-    template('example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.qasm')
+    template('example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.ser')
 
 def test_original_vs_instrumented_output_cu():
-    template('example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.qasm')
+    template('example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.ser')
 
 def test_original_vs_instrumented_output_cu3():
-    template('example-to-be-instrumented-by-cu3.qasm', 'example-instrumented-by-cu3.qasm')
+    template('example-to-be-instrumented-by-cu3.qasm', 'example-instrumented-by-cu3.ser')
 
 def test_original_vs_instrumented_output_cx_ccx():
-    template('example-to-be-instrumented-by-cx-ccx.qasm', 'example-instrumented-by-cx-ccx.qasm')
+    template('example-to-be-instrumented-by-cx-ccx.qasm', 'example-instrumented-by-cx-ccx.ser')
 
 def test_original_vs_instrumented_output_rcccx():
-    template('example-to-be-instrumented-by-rcccx.qasm', 'example-instrumented-by-rcccx.qasm')
+    template('example-to-be-instrumented-by-rcccx.qasm', 'example-instrumented-by-rcccx.ser')
 
 def test_original_vs_instrumented_output_cs():
-    template('example-to-be-instrumented-by-cs.qasm', 'example-instrumented-by-cs.qasm')
+    template('example-to-be-instrumented-by-cs.qasm', 'example-instrumented-by-cs.ser')
 
 def test_original_vs_instrumented_output_dcx():
-    template('example-to-be-instrumented-by-dcx.qasm', 'example-instrumented-by-dcx.qasm')
+    template('example-to-be-instrumented-by-dcx.qasm', 'example-instrumented-by-dcx.ser')
 
 def test_original_vs_instrumented_output_ccz():
-    template('example-to-be-instrumented-by-ccz.qasm', 'example-instrumented-by-ccz.qasm')
+    template('example-to-be-instrumented-by-ccz.qasm', 'example-instrumented-by-ccz.ser')
 
 def test_original_vs_instrumented_output_ecr():
-    template('example-to-be-instrumented-by-ecr.qasm', 'example-instrumented-by-ecr.qasm')
+    template('example-to-be-instrumented-by-ecr.qasm', 'example-instrumented-by-ecr.ser')
 
 def test_original_vs_instrumented_output_csdg():
-    template('example-to-be-instrumented-by-csdg.qasm', 'example-instrumented-by-csdg.qasm')
+    template('example-to-be-instrumented-by-csdg.qasm', 'example-instrumented-by-csdg.ser')
 
 def test_original_vs_instrumented_output_csx():
-    template('example-to-be-instrumented-by-csx.qasm', 'example-instrumented-by-csx.qasm')
+    template('example-to-be-instrumented-by-csx.qasm', 'example-instrumented-by-csx.ser')
 
 def test_original_vs_instrumented_output_c3sx():
-    template('example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx.qasm')
+    template('example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx.ser')
 
 def test_original_vs_instrumented_output_ccx_with_input_data():
-    template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.qasm', 'ucnot_3q_input.qasm')
+    template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_cx_with_input_data():
-    template('example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_cp_with_input_data():
-    template('example-to-be-instrumented-by-cp.qasm', 'example-instrumented-by-cp.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cp.qasm', 'example-instrumented-by-cp.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_cy_with_input_data():
-    template('example-to-be-instrumented-by-cy.qasm', 'example-instrumented-by-cy.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cy.qasm', 'example-instrumented-by-cy.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_cz_with_input_data():
-    template('example-to-be-instrumented-by-cz.qasm', 'example-instrumented-by-cz.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cz.qasm', 'example-instrumented-by-cz.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_ch_with_input_data():
-    template('example-to-be-instrumented-by-ch.qasm', 'example-instrumented-by-ch.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-ch.qasm', 'example-instrumented-by-ch.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_crx_with_input_data():
-    template('example-to-be-instrumented-by-crx.qasm', 'example-instrumented-by-crx.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-crx.qasm', 'example-instrumented-by-crx.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_cry_with_input_data():
-    template('example-to-be-instrumented-by-cry.qasm', 'example-instrumented-by-cry.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cry.qasm', 'example-instrumented-by-cry.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_crz_with_input_data():
-    template('example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-crz.qasm', 'example-instrumented-by-crz.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_cu1_with_input_data():
-    template('example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.qasm',  'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cu1.qasm', 'example-instrumented-by-cu1.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_rccx_with_input_data():
-    template('example-to-be-instrumented-by-rccx.qasm', 'example-instrumented-by-rccx.qasm', 'ucnot_3q_input.qasm')
+    template('example-to-be-instrumented-by-rccx.qasm', 'example-instrumented-by-rccx.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_cswap_with_input_data():
-    template('example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.qasm', 'ucnot_3q_input.qasm')
+    template('example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_cu_with_input_data():
-    template('example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_cu3_with_input_data():
-    template('example-to-be-instrumented-by-cu3.qasm', 'example-instrumented-by-cu3.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cu3.qasm', 'example-instrumented-by-cu3.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_cx_ccx_with_input_data():
-    template('example-to-be-instrumented-by-cx-ccx.qasm', 'example-instrumented-by-cx-ccx.qasm', 'ucnot_3q_input.qasm')
+    template('example-to-be-instrumented-by-cx-ccx.qasm', 'example-instrumented-by-cx-ccx.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_rcccx_with_input_data():
-    template('example-to-be-instrumented-by-rcccx.qasm', 'example-instrumented-by-rcccx.qasm', 'ucnot_4q_input.qasm')
+    template('example-to-be-instrumented-by-rcccx.qasm', 'example-instrumented-by-rcccx.ser', 'ucnot_4q_input.qasm')
 
 def test_original_vs_instrumented_output_cs_with_input_data():
-    template('example-to-be-instrumented-by-cs.qasm', 'example-instrumented-by-cs.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-cs.qasm', 'example-instrumented-by-cs.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_dcx_with_input_data():
-    template('example-to-be-instrumented-by-dcx.qasm', 'example-instrumented-by-dcx.qasm', 'ucnot_3q_input.qasm')
+    template('example-to-be-instrumented-by-dcx.qasm', 'example-instrumented-by-dcx.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_ccz_with_input_data():
-    template('example-to-be-instrumented-by-ccz.qasm', 'example-instrumented-by-ccz.qasm', 'ucnot_3q_input.qasm')
+    template('example-to-be-instrumented-by-ccz.qasm', 'example-instrumented-by-ccz.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_ecr_with_input_data():
-    template('example-to-be-instrumented-by-ecr.qasm', 'example-instrumented-by-ecr.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-ecr.qasm', 'example-instrumented-by-ecr.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_csdg_with_input_data():
-    template('example-to-be-instrumented-by-csdg.qasm', 'example-instrumented-by-csdg.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-csdg.qasm', 'example-instrumented-by-csdg.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_csx_with_input_data():
-    template('example-to-be-instrumented-by-csx.qasm', 'example-instrumented-by-csx.qasm', 'ucnot_2q_input.qasm')
+    template('example-to-be-instrumented-by-csx.qasm', 'example-instrumented-by-csx.ser', 'ucnot_2q_input.qasm')
 
 def test_original_vs_instrumented_output_c3sx_with_input_data():
-    template('example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx.qasm', 'ucnot_4q_input.qasm')
+    template('example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx.ser', 'ucnot_4q_input.qasm')
