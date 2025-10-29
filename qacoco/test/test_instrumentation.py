@@ -1,6 +1,7 @@
 import os
 import pathlib
 import filecmp
+import pickle
 import tempfile
 import pytest
 
@@ -25,9 +26,9 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
         # Instrument it
         gate.apply(qc)
 
-        # Dump instrumented circuit
-        dump(qc, tmp_file_path)
-        print(dumps(qc))
+        # Create binary file with the instrumented circuit
+        with open(tmp_file_path, 'wb') as fd:
+            pickle.dump(qc, fd)
 
         # Assert the instrumented circuit
         assert filecmp.cmp(
@@ -37,6 +38,9 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
     finally:
         # Remove temporary file
         os.remove(tmp_file_path)
+
+def test_cswap_paper_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-cswap-paper.qasm', 'example-instrumented-by-cswap-paper.qasm')
 
 def test_cx_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.qasm')
