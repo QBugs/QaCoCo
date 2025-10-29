@@ -1,6 +1,5 @@
 """ Instrument command. """
 
-import argparse
 import pathlib
 import os
 import random
@@ -46,6 +45,22 @@ class GateInstrumentation:
                 instrumented_qc.append(instruction)
                 continue
 
+            # Instruction's control qubit *objects*
+            # Special case for some gates where num_ctrl_qubits is not properly defined
+            try:
+                match instruction.operation.name:
+                    case 'rccx' | 'dcx':
+                        nctrl = 2
+                    case 'rcccx':
+                        nctrl = 3
+                    case 'ecr':
+                        nctrl = 1
+                    case _:
+                        nctrl = instruction.operation.num_ctrl_qubits
+            # Custom gates may not have the attribute num_ctrl_qubits
+            except AttributeError:
+                continue
+
             # Create a temporary circuit to perform transpilation of the controlled gate
             tmp_transpiled_qc = qc.copy_empty_like()
             tmp_transpiled_qc.append(instruction)
@@ -75,17 +90,6 @@ class GateInstrumentation:
                     # Increment counter
                     transpiled_cx_index += 1
 
-            # Instruction's control qubit *objects*
-            # Special case for some gates where num_ctrl_qubits is not properly defined
-            match instruction.operation.name:
-                case 'rccx' | 'dcx':
-                    nctrl = 2
-                case 'rc3x':
-                    nctrl = 3
-                case 'ecr':
-                    nctrl = 1
-                case _:
-                    nctrl = instruction.operation.num_ctrl_qubits
             control_qubits = instruction.qubits[:nctrl]
             for j, control_qubit in enumerate(control_qubits, start=1):
                 # Instruction's control qubit index
