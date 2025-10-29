@@ -2,7 +2,7 @@ name: Python Tests
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, save_expectation_value_instrumentation ]
   pull_request:
     branches: [ master ]
 
