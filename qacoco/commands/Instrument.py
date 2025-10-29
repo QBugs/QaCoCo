@@ -76,7 +76,16 @@ class GateInstrumentation:
                     transpiled_cx_index += 1
 
             # Instruction's control qubit *objects*
-            nctrl = instruction.operation.num_ctrl_qubits
+            # Special case for some gates where num_ctrl_qubits is not properly defined
+            match instruction.operation.name:
+                case 'rccx' | 'dcx':
+                    nctrl = 2
+                case 'rc3x':
+                    nctrl = 3
+                case 'ecr':
+                    nctrl = 1
+                case _:
+                    nctrl = instruction.operation.num_ctrl_qubits
             control_qubits = instruction.qubits[:nctrl]
             for j, control_qubit in enumerate(control_qubits, start=1):
                 # Instruction's control qubit index
