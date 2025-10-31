@@ -17,6 +17,7 @@ SHOTS=1024
 def load_qasm_program(program_path: str):
     # Load program
     qc = load(filename=program_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+    qc = transpile(qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=SEED, optimization_level=3)
     return(qc)
 
 def load_ser_program(program_path: str):
@@ -37,7 +38,6 @@ def run_program(qc: QuantumCircuit, input_data_file_path: str | None = None):
         qc.compose(input_data_qc, front=True, inplace=True)
 
     # Run program
-    qc     = transpile(qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=SEED, optimization_level=3)
     job    = simulator.run(qc, shots=SHOTS, seed_simulator=SEED)
     result = job.result()
     counts = result.get_counts()
