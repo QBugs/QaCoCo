@@ -24,7 +24,7 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
                   custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
 
         # Instrument it
-        gate.apply(qc)
+        qc = gate.apply(qc)
 
         # Write to tmp file the instrumented circuit
         with open(tmp_file_path, 'wb') as fd:
