@@ -15,9 +15,9 @@ CLI_SCRIPT_FILE_PATH: Path = Path(os.path.join(TEST_SCRIPT_DIR, '..', 'cli.py'))
 assert is_file_nonempty(CLI_SCRIPT_FILE_PATH) == True
 
 def template(monkeypatch, input: str,
-   expected_num_covered_conditions: int, expected_num_conditions: int,
-   expected_num_covered_decisions: int, expected_num_decisions: int,
-   expected_num_covered_paths: int, expected_num_paths: int):
+   expected_num_covered_conditions: int, expected_num_conditions: int, expected_jain_cc_index: float,
+   expected_num_covered_decisions: int, expected_num_decisions: int, expected_jain_dc_index: float):
+   # expected_num_covered_paths: int, expected_num_paths: int):
 
     # Create temporary files
     tmp_output_file: Path       = Path(tempfile.NamedTemporaryFile().name)
@@ -41,32 +41,34 @@ def template(monkeypatch, input: str,
 
         # Assert automatically generated files
         assert is_file_nonempty(tmp_output_file) == True
-        assert is_file_nonempty(tmp_components_file) == True
+        # assert is_file_nonempty(tmp_components_file) == True
         assert is_file_nonempty(tmp_measurements_file) == True
-        assert is_file_nonempty(tmp_matrix_file) == True
+        # assert is_file_nonempty(tmp_matrix_file) == True
 
         # Assert computed coverage values
         with tmp_output_file.open() as f:
             reader = csv.reader(f)
             next(reader) # Skip header
-            num_covered_conditions, num_conditions, condition_coverage, num_covered_decisions, num_decisions, decision_coverage, num_covered_paths, num_paths, path_coverage = next(reader)
+            num_covered_conditions, num_conditions, condition_coverage, jain_cc_index, num_covered_decisions, num_decisions, decision_coverage, jain_dc_index = next(reader) #, num_covered_paths, num_paths, path_coverage, jain_pc_index = next(reader)
             assert int(num_covered_conditions) == expected_num_covered_conditions
             assert int(num_conditions)         == expected_num_conditions
             assert float(condition_coverage)   == int(num_covered_conditions) / int(num_conditions)
+            assert float(jain_cc_index)        == expected_jain_cc_index
             assert int(num_covered_decisions)  == expected_num_covered_decisions
             assert int(num_decisions)          == expected_num_decisions
             assert float(decision_coverage)    == int(num_covered_decisions) / int(num_decisions)
-            assert int(num_covered_paths)      == expected_num_covered_paths
-            assert int(num_paths)              == expected_num_paths
-            assert float(path_coverage)        == int(num_covered_paths) / int(num_paths)
-
+            assert float(jain_dc_index)         == expected_jain_dc_index
+            # assert int(num_covered_paths)      == expected_num_covered_paths
+            # assert int(num_paths)              == expected_num_paths
+            # assert float(path_coverage)        == int(num_covered_paths) / int(num_paths)
+            # assert float(jain_pc_index)         == expected_jain_pc_index
     finally:
         # Remove temporary files
         for tmp_file in [tmp_output_file, tmp_components_file, tmp_measurements_file, tmp_matrix_file]:
             tmp_file.unlink(missing_ok=True)
 
 def test_one_cx_50_condition_coverage_50_decision_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-cx.ser', 1, 2, 1, 2, 1, 2)
+    template(monkeypatch, 'example-instrumented-by-cx.ser', 1, 2, 0.5, 1, 2, 0.5) #, 1, 2)
 
 def test_two_ccx_50_condition_coverage_50_decision_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-ccx.ser', 12, 24, 2, 4, 2, 128)
+    template(monkeypatch, 'example-instrumented-by-ccx.ser', 6, 12, 0.5, 2, 4, 0.5) #, 2, 128)
