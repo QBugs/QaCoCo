@@ -152,6 +152,9 @@ def test_original_vs_instrumented_output_rccx():
 def test_original_vs_instrumented_output_cswap():
     template('example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.ser')
 
+def test_original_vs_instrumented_output_cswap_paper():
+    template('example-to-be-instrumented-by-cswap-paper.qasm', 'example-instrumented-by-cswap-paper.ser')
+
 def test_original_vs_instrumented_output_cu():
     template('example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.ser')
 
@@ -220,6 +223,9 @@ def test_original_vs_instrumented_output_rccx_with_input_data():
 
 def test_original_vs_instrumented_output_cswap_with_input_data():
     template('example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.ser', 'ucnot_3q_input.qasm')
+
+def test_original_vs_instrumented_output_cswap_paper_with_input_data():
+    template('example-to-be-instrumented-by-cswap-paper.qasm', 'example-instrumented-by-cswap-paper.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_cu_with_input_data():
     template('example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.ser', 'ucnot_2q_input.qasm')
