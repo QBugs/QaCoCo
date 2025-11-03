@@ -43,7 +43,7 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get condition values
-        value_cols_cx = [c for c in matrix.columns if "_value" in c and "cx" in c]
+        value_cols_cx = [c for c in matrix.columns if "_value" in c and "cx" in c.split("_")]
         values_cx = matrix[value_cols_cx]
         # Separate by controlled gate by finding unique prefixes
         prefixes = sorted({self.get_prefix(c) for c in values_cx.columns if '_' in c})
@@ -89,7 +89,7 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get condition probabilities
-        probs_cols_cx = [c for c in matrix.columns if "_probability" in c and "cx" in c]
+        probs_cols_cx = [c for c in matrix.columns if "_probability" in c and "cx" in c.split("_")]
         # print(probs_cols_cx)
         probs_cx = matrix[probs_cols_cx]
         # print(probs_cx)
@@ -133,10 +133,16 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get decision values
-        value_cols_no_cx = [c for c in matrix.columns if "_value" in c and "cx" not in c]
+        value_cols_no_cx = [c for c in matrix.columns if "_value" in c and "cx" not in c.split("_")]
+        # print("DECISION VALUE COLS NO CX:")
+        # print(value_cols_no_cx)
         values_no_cx = matrix[value_cols_no_cx]
+        # print("DECISION VALUES NO CX:")
+        # print(values_no_cx)
         # Compute decision coverage
         for decision_gate in set(values_no_cx.columns):
+            # print("DECISION GATE:")
+            # print(decision_gate)
             # Get decision gate coverage data
             decision_coverage_matrix = values_no_cx.loc[:, values_no_cx.columns == decision_gate]
             self._log.debug("Coverage matrix of %s is\n%s", decision_gate, decision_coverage_matrix)
@@ -152,12 +158,17 @@ class Coverage(Command):
             if not (true_branch or false_branch):
                 true_branch  = 1
                 false_branch = 1
+            # print("TRUE BRANCH:")
+            # print(true_branch)
+            # print("FALSE BRANCH:")
+            # print(false_branch)
             # Append data
             numerator += (true_branch + false_branch)
             denominator += 2
             self._log.debug("Decision coverage of %s is %s", decision_gate, (true_branch + false_branch) / 2)
         assert denominator > 0
-
+        # print(numerator)
+        # print(denominator)
         coverage = numerator / denominator
         assert 0.0 <= coverage <= 1.0
 
@@ -167,9 +178,11 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get decision probabilities
-        prob_cols_no_cx = [c for c in matrix.columns if "_probability" in c and "cx" not in c]
+        prob_cols_no_cx = [c for c in matrix.columns if "_probability" in c and "cx" not in c.split("_")]
+        # print("DECISION PROB COLS NO CX:")
         # print(prob_cols_no_cx)
         probs_no_cx = matrix[prob_cols_no_cx]
+        # print("DECISION PROBS NO CX:")
         # print(probs_no_cx)
         # print(set(probs_no_cx.columns))
         # Compute Jain's fairness index for decision coverage
@@ -181,15 +194,17 @@ class Coverage(Command):
             # Get decision gate probabilities for both branches
             decision_prob_1 = decision_coverage_matrix.iloc[:, -1][0][0].astype(float)
             decision_prob_0 = decision_coverage_matrix.iloc[:, -1][0][1].astype(float)
+            # print("DECISION PROBS:")
             # print(decision_prob_1)
             # print(decision_prob_0)
             # Append data
             numerator += decision_prob_0 + decision_prob_1
             denominator += decision_prob_0 ** 2 + decision_prob_1 ** 2
-        # print(numerator)
-        # print(len(probs_no_cx))
-        # print(denominator)
-        jain_dc_index = numerator ** 2 / 2 * len(probs_no_cx) * denominator
+        # print("JAIN DECISION COVERAGE: ")
+        # print(numerator **2)
+        # print(len(prob_cols_no_cx))
+        # print(2 * len(prob_cols_no_cx) * denominator)
+        jain_dc_index = numerator ** 2 / (2 * len(prob_cols_no_cx) * denominator)
         assert 0.0 <= jain_dc_index <= 1.0
 
         return jain_dc_index
@@ -289,9 +304,9 @@ class Coverage(Command):
         self._log.debug("Dataframe (counts):\n%s", df_counts)
 
         # --- Show them ---
-        # print("Values DataFrame:\n", df_values, "\n")
+        print("Values DataFrame:\n", df_values, "\n")
         print("Probabilities DataFrame:\n", df_probs, "\n")
-        # print("Counts DataFrame:\n", df_counts)
+        print("Counts DataFrame:\n", df_counts)
 
         # Write measurements to the provided file
         df_counts.to_csv(output_measurements_file_path, sep=' ', index=False, header=True)
