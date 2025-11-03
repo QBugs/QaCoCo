@@ -43,7 +43,7 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get condition values
-        value_cols_cx = [c for c in matrix.columns if "_value" in c and "cx" in c.split("_")]
+        value_cols_cx = [c for c in matrix.columns if "_value" in c and "cx" in c.split("_")[1:]]
         values_cx = matrix[value_cols_cx]
         # Separate by controlled gate by finding unique prefixes
         prefixes = sorted({self.get_prefix(c) for c in values_cx.columns if '_' in c})
@@ -89,7 +89,7 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get condition probabilities
-        probs_cols_cx = [c for c in matrix.columns if "_probability" in c and "cx" in c.split("_")]
+        probs_cols_cx = [c for c in matrix.columns if "_probability" in c and "cx" in c.split("_")[1:]]
         # print(probs_cols_cx)
         probs_cx = matrix[probs_cols_cx]
         # print(probs_cx)
@@ -133,7 +133,7 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get decision values
-        value_cols_no_cx = [c for c in matrix.columns if "_value" in c and "cx" not in c.split("_")]
+        value_cols_no_cx = [c for c in matrix.columns if "_value" in c and "cx" not in c.split("_")[1:]]
         # print("DECISION VALUE COLS NO CX:")
         # print(value_cols_no_cx)
         values_no_cx = matrix[value_cols_no_cx]
@@ -178,7 +178,7 @@ class Coverage(Command):
         numerator = 0
         denominator = 0
         # Get decision probabilities
-        prob_cols_no_cx = [c for c in matrix.columns if "_probability" in c and "cx" not in c.split("_")]
+        prob_cols_no_cx = [c for c in matrix.columns if "_probability" in c and "cx" not in c.split("_")[1:]]
         # print("DECISION PROB COLS NO CX:")
         # print(prob_cols_no_cx)
         probs_no_cx = matrix[prob_cols_no_cx]
@@ -304,9 +304,9 @@ class Coverage(Command):
         self._log.debug("Dataframe (counts):\n%s", df_counts)
 
         # --- Show them ---
-        print("Values DataFrame:\n", df_values, "\n")
-        print("Probabilities DataFrame:\n", df_probs, "\n")
-        print("Counts DataFrame:\n", df_counts)
+        # print("Values DataFrame:\n", df_values, "\n")
+        # print("Probabilities DataFrame:\n", df_probs, "\n")
+        # print("Counts DataFrame:\n", df_counts)
 
         # Write measurements to the provided file
         df_counts.to_csv(output_measurements_file_path, sep=' ', index=False, header=True)
@@ -337,29 +337,33 @@ class Coverage(Command):
         # Compute condition coverage
         condition_coverage = self.__compute_program_condition_coverage(df_values)
         self._log.debug("Overall condition coverage %s", condition_coverage)
+        print("Overall condition coverage:", condition_coverage)
 
         # Compute jair index for condition coverage
         jain_cc_index = self.__compute_jain_index_condition_coverage(df_probs)
         self._log.debug("Condition coverage Jain's fairness index %s", jain_cc_index)
-        print("JAIN CC Index:")
-        print(jain_cc_index)
+        print("Condition coverage Jain's fairness index:", jain_cc_index)
 
         # Compute decision coverage
         decision_coverage = self.__compute_program_decision_coverage(df_values)
         self._log.debug("Overall decision coverage %s", decision_coverage)
+        print("Overall decision coverage:", decision_coverage)
 
         # Compute jair index for decision coverage
         jain_dc_index = self.__compute_jain_index_decision_coverage(df_probs)
         self._log.debug("Decision coverage Jain's fairness index %s", jain_dc_index)
-        print("JAIN DC Index:")
-        print(jain_dc_index)
+        print("Decision coverage Jain's fairness index:", jain_dc_index)
 
         # Compute path coverage
         path_coverage = self.__compute_program_path_coverage(df_values)
         self._log.debug("Overall path coverage %s", path_coverage)
 
         # Print out to the provided file, the computed coverage
-        # fd = open(output_file_path, 'w')
-        # fd.write("num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage,num_covered_paths,num_paths,path_coverage\n")
-        # fd.write(f"{condition_coverage[0]},{condition_coverage[1]},{condition_coverage[2]},{decision_coverage[0]},{decision_coverage[1]},{decision_coverage[2]},{path_coverage[0]},{path_coverage[1]},{path_coverage[2]}\n")
-        # fd.close()
+        fd = open(output_file_path, 'w')
+        fd.write("num_covered_conditions,num_conditions,condition_coverage,jain_cc_index,"
+                 "num_covered_decisions,num_decisions,decision_coverage,jain_dc_index,"
+                 "num_covered_paths,num_paths,path_coverage, jain_pc_index\n")
+        fd.write(f"{condition_coverage[0]},{condition_coverage[1]},{condition_coverage[2]},{jain_cc_index},"
+                 f"{decision_coverage[0]},{decision_coverage[1]},{decision_coverage[2]},{jain_dc_index}")
+                 #f"{path_coverage[0]},{path_coverage[1]},{path_coverage[2]}\n")
+        fd.close()
