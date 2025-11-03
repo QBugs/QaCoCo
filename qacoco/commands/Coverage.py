@@ -75,7 +75,7 @@ class Coverage(Command):
                     false_branch = 1
                 # Append data
                 numerator += (true_branch + false_branch)
-                self._log.debug("Decision coverage of %s is %s", cx_gate, (true_branch + false_branch) / 2)
+                self._log.debug("Condition coverage of %s is %s", cx_gate, (true_branch + false_branch) / 2)
             self._log.debug("Condition coverage of %s is %s", prefix, numerator / 2 * num_cx_gates)
         denominator *= 2
         assert denominator > 0
@@ -212,25 +212,50 @@ class Coverage(Command):
     def __compute_program_path_coverage(self, matrix):
         numerator = 0
         denominator = 0
-        for cgate in set(matrix.columns):
-            # Get cgate's coverage data
-            cgate_coverage_matrix = matrix.loc[:, matrix.columns == cgate]
-            self._log.debug("Coverage matrix of %s is\n%s", cgate, cgate_coverage_matrix)
-            # Remove duplicates
-            cov = cgate_coverage_matrix.drop_duplicates()
-            # Compute number of conditions that have satisfied
-            num_conditions = len(cov.index)
-            # Compute number of cx gates, i.e., number of columns in the dataframe
-            num_cx_gates = len(cov.columns)
-            # Append data
-            numerator += num_conditions
-            denominator += pow(2, num_cx_gates)
-            self._log.debug("Path coverage of %s is %s", cgate, num_conditions / pow(2, num_cx_gates))
+        # Get condition values
+        value_cols_cx = [c for c in matrix.columns if "_value" in c and "cx" in c.split("_")[1:]]
+        values_cx = matrix[value_cols_cx]
+        # Separate by controlled gate by finding unique prefixes
+        prefixes = sorted({self.get_prefix(c) for c in values_cx.columns if '_' in c})
+        # Compute path coverage
+        for prefix in prefixes:
+            group_cols = [c for c in values_cx.columns if c.startswith(prefix + '_')]
+            subset = values_cx[group_cols]
+            self._log.debug("Cx gates values for control gate %s is\n%s", prefix, subset)
+            # print(f"\nGroup: {prefix}")
+            # print(subset)
+            # Compute number of cx gates, i.e., number of columns in the subset dataframe
+            num_cx_gates = len(subset.columns)
+            denominator += num_cx_gates
+            for cx_gate in set(subset.columns):
+                # Get cx_gate's data
+                condition_coverage_matrix = subset.loc[:, subset.columns == cx_gate]
+                self._log.debug("Coverage matrix of %s is\n%s", cx_gate, condition_coverage_matrix)
+                cx_gate_value = condition_coverage_matrix.iloc[:, -1].astype(float)
+                # Handle floating point tolerance
+                is_plus1  = np.isclose(cx_gate_value,  1.0, rtol=1e-9, atol=1e-9)
+                is_minus1 = np.isclose(cx_gate_value, -1.0, rtol=1e-9, atol=1e-9)
+                # Is there a 1 in the control qubit, i.e., in the first qubit?
+                true_branch  = int(is_minus1.any())
+                # Is there a 0 in the control qubit, i.e., in the first qubit?
+                false_branch = int(is_plus1.any())
+                # If neither ±1 seen → count both as seen
+                if not (true_branch or false_branch):
+                    true_branch  = 1
+                    false_branch = 1
+                # Append data
+                numerator += (true_branch + false_branch)
+            self._log.debug("Path coverage of %s is %s", prefix, numerator / 2 ** num_cx_gates)
+        denominator = 2 ** denominator
         assert denominator > 0
 
         coverage = numerator / denominator
-        assert coverage >= 0.0 and coverage <= 1.0
-        return(numerator, denominator, coverage)
+        assert 0.0 <= coverage <= 1.0
+
+        return numerator, denominator, coverage
+
+    def __compute_jain_index_path_coverage(self, df_probs):
+        return 1
 
     """
     Computes the coverage of a given (1) a quantum program (written in QASM) and
@@ -339,7 +364,7 @@ class Coverage(Command):
         self._log.debug("Overall condition coverage %s", condition_coverage)
         print("Overall condition coverage:", condition_coverage)
 
-        # Compute jair index for condition coverage
+        # Compute jain index for condition coverage
         jain_cc_index = self.__compute_jain_index_condition_coverage(df_probs)
         self._log.debug("Condition coverage Jain's fairness index %s", jain_cc_index)
         print("Condition coverage Jain's fairness index:", jain_cc_index)
@@ -349,7 +374,7 @@ class Coverage(Command):
         self._log.debug("Overall decision coverage %s", decision_coverage)
         print("Overall decision coverage:", decision_coverage)
 
-        # Compute jair index for decision coverage
+        # Compute jain index for decision coverage
         jain_dc_index = self.__compute_jain_index_decision_coverage(df_probs)
         self._log.debug("Decision coverage Jain's fairness index %s", jain_dc_index)
         print("Decision coverage Jain's fairness index:", jain_dc_index)
@@ -357,6 +382,12 @@ class Coverage(Command):
         # Compute path coverage
         path_coverage = self.__compute_program_path_coverage(df_values)
         self._log.debug("Overall path coverage %s", path_coverage)
+        print("Overall path coverage:", path_coverage)
+
+        # Compute jain index for path coverage
+        jain_pc_index = self.__compute_jain_index_path_coverage(df_probs)
+        self._log.debug("Path coverage Jain's fairness index %s", jain_pc_index)
+        print("Path coverage Jain's fairness index:", jain_pc_index)
 
         # Print out to the provided file, the computed coverage
         fd = open(output_file_path, 'w')
