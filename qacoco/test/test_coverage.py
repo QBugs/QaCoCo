@@ -73,5 +73,5 @@ def test_one_cx_50_condition_coverage_50_decision_coverage(monkeypatch):
 def test_two_ccx_50_condition_coverage_50_decision_coverage(monkeypatch):
     template(monkeypatch, 'example-instrumented-by-ccx.ser', 6, 12, 0.5, 2, 4, 0.5) #, 2, 128)
 
-def test_cswap_paper_75_condition_coverage_75_decision_coverage(monkeypatch):
+def test_cswap_paper_86_condition_coverage_100_decision_coverage(monkeypatch):
     template(monkeypatch, 'example-instrumented-by-cswap-paper.ser', 12, 14, 0.78, 2, 2, 1) #, 3, 8)
