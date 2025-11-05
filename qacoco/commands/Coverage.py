@@ -52,19 +52,16 @@ class Coverage(Command):
             group_cols = [c for c in values_cx.columns if c.startswith(prefix + '_')]
             subset = values_cx[group_cols]
             self._log.debug("Cx gates values for control gate %s is\n%s", prefix, subset)
-            # print(f"\nGroup: {prefix}")
-            # print(subset)
             # Compute number of cx gates, i.e., number of columns in the subset dataframe
             num_cx_gates = len(subset.columns)
             denominator += num_cx_gates
             for cx_gate in set(subset.columns):
                 # Get cx_gate's data
-                condition_coverage_matrix = subset.loc[:, subset.columns == cx_gate]
-                self._log.debug("Cx value of %s is\n%s", cx_gate, condition_coverage_matrix)
-                cx_gate_value = condition_coverage_matrix.iloc[:, -1].astype(float)
+                cx_gate_condition_coverage_value = subset.loc[:, subset.columns == cx_gate].iloc[0, 0]
+                self._log.debug("Cx value of %s is %s", cx_gate, cx_gate_condition_coverage_value)
                 # Handle floating point tolerance
-                is_plus1  = np.isclose(cx_gate_value,  1.0, rtol=1e-9, atol=1e-9)
-                is_minus1 = np.isclose(cx_gate_value, -1.0, rtol=1e-9, atol=1e-9)
+                is_plus1  = np.isclose(cx_gate_condition_coverage_value,  1.0, rtol=1e-9, atol=1e-9)
+                is_minus1 = np.isclose(cx_gate_condition_coverage_value, -1.0, rtol=1e-9, atol=1e-9)
                 # Is there a 1 in the control qubit, i.e., in the first qubit?
                 true_branch  = int(is_minus1.any())
                 # Is there a 0 in the control qubit, i.e., in the first qubit?
@@ -101,9 +98,7 @@ class Coverage(Command):
             group_cols = [c for c in probs_cx.columns if c.startswith(prefix + '_')]
             subset = probs_cx[group_cols]
             self._log.debug("Cx gates probabilities for control gate %s is\n%s", prefix, subset)
-            # print(f"\nGroup: {prefix}")
-            # print(subset)
-            for cx_gate in subset:
+            for cx_gate in set(subset.columns):
                 # Get condition gate coverage data
                 cx_probability = probs_cx.loc[:, probs_cx.columns == cx_gate]
                 self._log.debug("Coverage probability of %s is\n%s", cx_gate, cx_probability)
@@ -130,7 +125,7 @@ class Coverage(Command):
         # print("denominator")
         # print(denominator)
         jain_cc_index = numerator ** 2 / (2 * len(probs_cols_cx) * denominator)
-        print(jain_cc_index)
+        # print(jain_cc_index)
         assert 0.0 <= jain_cc_index <= 1.0
 
         return jain_cc_index
