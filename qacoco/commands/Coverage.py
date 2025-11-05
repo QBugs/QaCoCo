@@ -300,8 +300,14 @@ class Coverage(Command):
         # print("Probabilities DataFrame:\n", df_probs, "\n")
         # print("Counts DataFrame:\n", df_counts)
 
+        # Write coverage values to the provided file
+        df_values.to_csv(output_matrix_file_path, sep=' ', index=False, header=False)
+        # Write probability values to the provided file
+        df_probs.to_csv(output_components_file_path, sep=' ', index=False, header=False)
         # Write measurements to the provided file
         df_counts.to_csv(output_measurements_file_path, sep=' ', index=False, header=True)
+
+
 
         # Print out to the provide file, the set of components that have been instrumented
         # and for which coverage would be computed
@@ -322,9 +328,6 @@ class Coverage(Command):
         #     # Rename column in df
         #     df = df.rename(columns={creg_id: creg_short_id})
         # self._log.debug("Dataframe (after renaming columns):\n%s", df)
-
-        # Print out to the provided file, the coverage matrix
-        # df.to_csv(output_matrix_file_path, sep=' ', index=False, header=False)
 
         # Compute condition coverage
         condition_coverage = self.__compute_program_condition_coverage(df_values)
