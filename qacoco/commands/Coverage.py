@@ -60,7 +60,7 @@ class Coverage(Command):
             for cx_gate in set(subset.columns):
                 # Get cx_gate's data
                 condition_coverage_matrix = subset.loc[:, subset.columns == cx_gate]
-                self._log.debug("Coverage matrix of %s is\n%s", cx_gate, condition_coverage_matrix)
+                self._log.debug("Cx value of %s is\n%s", cx_gate, condition_coverage_matrix)
                 cx_gate_value = condition_coverage_matrix.iloc[:, -1].astype(float)
                 # Handle floating point tolerance
                 is_plus1  = np.isclose(cx_gate_value,  1.0, rtol=1e-9, atol=1e-9)
@@ -76,7 +76,7 @@ class Coverage(Command):
                 # Append data
                 numerator += (true_branch + false_branch)
                 self._log.debug("Condition coverage of %s is %s", cx_gate, (true_branch + false_branch) / 2)
-            self._log.debug("Condition coverage of %s is %s", prefix, numerator / 2 * num_cx_gates)
+            self._log.debug("Condition coverage of %s is %s", prefix, numerator / (2 * num_cx_gates))
         denominator *= 2
         assert denominator > 0
 
@@ -103,14 +103,14 @@ class Coverage(Command):
             self._log.debug("Cx gates probabilities for control gate %s is\n%s", prefix, subset)
             # print(f"\nGroup: {prefix}")
             # print(subset)
-            for cx_gate in set(probs_cx.columns):
+            for cx_gate in subset:
                 # Get condition gate coverage data
-                cx_coverage_matrix = probs_cx.loc[:, probs_cx.columns == cx_gate]
-                self._log.debug("Coverage probability matrix of %s is\n%s", cx_gate, cx_coverage_matrix)
+                cx_probability = probs_cx.loc[:, probs_cx.columns == cx_gate]
+                self._log.debug("Coverage probability of %s is\n%s", cx_gate, cx_probability)
                 # print(cx_coverage_matrix)
                 # Get condition probabilities for cx gate
-                condition_prob_1 = cx_coverage_matrix.iloc[:, -1][0][0].astype(float)
-                condition_prob_0 = cx_coverage_matrix.iloc[:, -1][0][1].astype(float)
+                condition_prob_1 = cx_probability.iloc[:, -1][0][0].astype(float)
+                condition_prob_0 = cx_probability.iloc[:, -1][0][1].astype(float)
                 # print(condition_prob_1)
                 # print(condition_prob_0)
                 # Append data
@@ -118,13 +118,19 @@ class Coverage(Command):
                 # print(numerator)
                 denominator += condition_prob_0 ** 2 + condition_prob_1 ** 2
                 # print(denominator)
-
+        #     print("numerator in cycle")
+        #     print(numerator)
+        #     print("denominator in cycle")
+        #     print(denominator)
+        # print("numerator")
         # print(numerator)
         # print(probs_cols_cx)
+        # print("len probs cols cx")
         # print(len(probs_cols_cx))
+        # print("denominator")
         # print(denominator)
         jain_cc_index = numerator ** 2 / (2 * len(probs_cols_cx) * denominator)
-        # print(jain_cc_index)
+        print(jain_cc_index)
         assert 0.0 <= jain_cc_index <= 1.0
 
         return jain_cc_index
@@ -211,6 +217,7 @@ class Coverage(Command):
 
     def __compute_program_path_coverage(self, matrix):
         numerator = 0
+        total_numerator = 1
         denominator = 0
         # Get condition values
         value_cols_cx = [c for c in matrix.columns if "_value" in c and "cx" in c.split("_")[1:]]
@@ -246,13 +253,14 @@ class Coverage(Command):
                 # Append data
                 numerator += (true_branch + false_branch)
             self._log.debug("Path coverage of %s is %s", prefix, numerator / 2 ** num_cx_gates)
+            total_numerator *= numerator
         denominator = 2 ** denominator
         assert denominator > 0
 
-        coverage = numerator / denominator
+        coverage = total_numerator / denominator
         assert 0.0 <= coverage <= 1.0
 
-        return numerator, denominator, coverage
+        return total_numerator, denominator, coverage
 
     def __compute_jain_index_path_coverage(self, df_probs):
         return 1
