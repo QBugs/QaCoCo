@@ -158,10 +158,10 @@ class Coverage(Command):
         probs_no_cx = matrix[[c for c in matrix.columns if "_probability" in c and "cx" not in c.split("_")[1:]]]
 
         # Loop over controlled gates
-        for decision_gate in set(probs_no_cx.columns):
+        for controlled_gate in set(probs_no_cx.columns):
             # Get decision gate coverage data
-            controlled_gate_decision_prob_value = probs_no_cx.loc[:, probs_no_cx.columns == decision_gate]
-            self._log.debug("Decision coverage probability of %s is\n%s", decision_gate, controlled_gate_decision_prob_value)
+            controlled_gate_decision_prob_value = probs_no_cx.loc[:, probs_no_cx.columns == controlled_gate]
+            self._log.debug("Decision coverage probability of %s is\n%s", controlled_gate, controlled_gate_decision_prob_value)
             # Get decision gate probabilities for both branches
             decision_prob_0 = controlled_gate_decision_prob_value.iloc[0, 0][0]
             decision_prob_1 = controlled_gate_decision_prob_value.iloc[0, 0][1]
@@ -179,28 +179,27 @@ class Coverage(Command):
         total_numerator = 1
         denominator = 0
         # Get condition values
-        value_cols_cx = [c for c in matrix.columns if "_value" in c and "cx" in c.split("_")[1:]]
-        values_cx = matrix[value_cols_cx]
+        values_cx = matrix[[c for c in matrix.columns if "_value" in c and "cx" in c.split("_")[1:]]]
         # Separate by controlled gate by finding unique prefixes
         prefixes = sorted({self.get_prefix(c) for c in values_cx.columns if '_' in c})
-        # Compute path coverage
+
+        # Loop over controlled gates
         for prefix in prefixes:
             group_cols = [c for c in values_cx.columns if c.startswith(prefix + '_')]
             subset = values_cx[group_cols]
-            self._log.debug("Cx gates values for control gate %s is\n%s", prefix, subset)
-            # print(f"\nGroup: {prefix}")
-            # print(subset)
-            # Compute number of cx gates, i.e., number of columns in the subset dataframe
+            self._log.debug("Cx gates values for controlled gate %s is\n%s", prefix, subset)
+            # Add number of cx gates, i.e., number of columns in the subset dataframe
             num_cx_gates = len(subset.columns)
             denominator += num_cx_gates
+
+            # Loop over cx gates values of controlled gate
             for cx_gate in set(subset.columns):
                 # Get cx_gate's data
-                condition_coverage_matrix = subset.loc[:, subset.columns == cx_gate]
-                self._log.debug("Coverage matrix of %s is\n%s", cx_gate, condition_coverage_matrix)
-                cx_gate_value = condition_coverage_matrix.iloc[:, -1].astype(float)
+                cx_gate_path_coverage_value = subset.loc[:, subset.columns == cx_gate].iloc[0, 0]
+                self._log.debug("Cx value of %s is %s", cx_gate, cx_gate_path_coverage_value)
                 # Handle floating point tolerance
-                is_plus1  = np.isclose(cx_gate_value,  1.0, rtol=1e-9, atol=1e-9)
-                is_minus1 = np.isclose(cx_gate_value, -1.0, rtol=1e-9, atol=1e-9)
+                is_plus1  = np.isclose(cx_gate_path_coverage_value,  1.0, rtol=1e-9, atol=1e-9)
+                is_minus1 = np.isclose(cx_gate_path_coverage_value, -1.0, rtol=1e-9, atol=1e-9)
                 # Is there a 1 in the control qubit, i.e., in the first qubit?
                 true_branch  = int(is_minus1.any())
                 # Is there a 0 in the control qubit, i.e., in the first qubit?
@@ -211,11 +210,12 @@ class Coverage(Command):
                     false_branch = 1
                 # Append data
                 numerator += (true_branch + false_branch)
+
             self._log.debug("Path coverage of %s is %s", prefix, numerator / 2 ** num_cx_gates)
             total_numerator *= numerator
+
         denominator = 2 ** denominator
         assert denominator > 0
-
         coverage = total_numerator / denominator
         assert 0.0 <= coverage <= 1.0
 
