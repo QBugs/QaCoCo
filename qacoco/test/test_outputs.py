@@ -14,7 +14,7 @@ SHOTS=1024
 def load_qasm_program(program_path: str):
     # Load program
     qc = load(filename=program_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
-    qc = transpile(qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=SEED, optimization_level=3)
+    qc = transpile(qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=SEED, optimization_level=0)
     return(qc)
 
 def load_ser_program(program_path: str):
