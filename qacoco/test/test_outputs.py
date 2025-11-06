@@ -1,13 +1,10 @@
 import os
 from pathlib import Path
 import pickle
-import pandas as pd
 
 from qiskit import QuantumCircuit, transpile
 from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit_aer import AerSimulator
-
-from qacoco.constants import PATTERN_CREG_INSTRUMENT
 
 TEST_SCRIPT_DIR: Path = Path(os.path.dirname(os.path.realpath(__file__)))
 
@@ -44,54 +41,6 @@ def run_program(qc: QuantumCircuit, input_data_file_path: str | None = None):
 
     return(result, counts)
 
-def convert_counts_to_dataframe(result, counts):
-    # Get cregs
-    assert len(result.results) == 1
-    try:
-        cregs = result.results[0].header.creg_sizes
-    except AttributeError:
-        cregs = result.results[0].header['creg_sizes']
-    print(f"Cregs: {cregs}")
-    # Flatten cregs into column names
-    cregs = [name for name, count in cregs for _ in range(count)]
-    # Create empty dataframe with cregs' names
-    df = pd.DataFrame(columns=cregs)
-
-    # Turn counts into rows
-    for key in counts:
-        # Remove any white/blank space
-        row = key.replace(' ', '')
-        # Distribute counts across the columns
-        row = list(row)
-        # Revert it, as the qregs are measured in opposite order
-        row = row[::-1]
-        # Append counts
-        df.loc[len(df)] = row
-
-    # Remove any column that corresponds to the cregs added by the instrumentation
-    df = df.drop(df.filter(regex=PATTERN_CREG_INSTRUMENT).columns, axis=1)
-
-    # Remove duplicated columns
-    df = df.drop_duplicates()
-
-    #
-    # Sort dataframe to assure the same order of rows
-    #
-    # Clone it
-    df_tmp = df.copy()
-    # Make columns unique
-    df_tmp.columns = [f"col{i}" for i in range(len(df_tmp.columns))]
-    # Sort all rows by all columns
-    df_sorted = df_tmp.sort_values(by=list(df_tmp.columns))
-    # Fix indexes
-    df_sorted = df_sorted.reset_index(drop=True)
-    # Revert column names to their original name
-    df_sorted.columns = df.columns
-    # Replace original object
-    df = df_sorted
-
-    return(df)
-
 def template(original_program_path: str, instrumented_program_path: str, input_data_file_path: str | None = None):
     # Load original program
     qc_orig  = load_qasm_program(os.path.join(TEST_SCRIPT_DIR, 'input', original_program_path))
@@ -102,19 +51,18 @@ def template(original_program_path: str, instrumented_program_path: str, input_d
     result_orig, counts_orig = run_program(qc_orig, None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
     print(f"Result (original): {result_orig}")
     print(f"Counts (original): {counts_orig}")
-    df_orig = convert_counts_to_dataframe(result_orig, counts_orig)
-    print(f"Dataframe (original):\n{df_orig}")
 
     # Run instrumented program
     result_instr, counts_instr = run_program(qc_instr, None if input_data_file_path == None else os.path.join(TEST_SCRIPT_DIR, 'input', input_data_file_path))
     print(f"Result (instrumented): {result_instr}")
     print(f"Counts (instrumented): {counts_instr}")
-    df_instr = convert_counts_to_dataframe(result_instr, counts_instr)
-    print(f"Dataframe (instrumented):\n{df_instr}")
 
-    # Data of cregs (not introduced by the instrumentation) should be the same
-    # in the original and the instrumented program
-    assert pd.DataFrame.equals(df_orig, df_instr)
+    # Sort counts
+    sorted_counts_orig = dict(sorted(counts_orig.items()))
+    sorted_counts_instr = dict(sorted(counts_instr.items()))
+
+    # Original's counts should be equal to Instrumented's counts
+    assert sorted_counts_orig == sorted_counts_instr
 
 def test_original_vs_instrumented_output_ccx():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser')
