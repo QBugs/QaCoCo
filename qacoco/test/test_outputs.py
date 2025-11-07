@@ -31,10 +31,8 @@ def load_qasm_program(program_path: str):
             # Transpile the controlled gate to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
             # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
             tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
-            # Iterate over the transpiled circuit
-            for tmp_transpiled_instruction in tmp_transpiled_qc.data:
-                # Append the transpiled instruction to the transpiled circuit
-                transpiled_qc.data.append(tmp_transpiled_instruction)
+            # Append the transpiled instruction to the transpiled circuit
+            transpiled_qc.compose(tmp_transpiled_qc, front=False, inplace=True)
     return(transpiled_qc)
 
 def load_ser_program(program_path: str):
