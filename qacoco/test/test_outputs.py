@@ -67,6 +67,9 @@ def template(original_program_path: str, instrumented_program_path: str, input_d
 def test_original_vs_instrumented_output_ccx():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser')
 
+def test_original_vs_instrumented_output_ccx_ccx():
+    template('example-to-be-instrumented-by-ccx-ccx.qasm', 'example-instrumented-by-ccx-ccx.ser')
+
 def test_original_vs_instrumented_output_cx():
     template('example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.ser')
 
@@ -138,6 +141,9 @@ def test_original_vs_instrumented_output_c3sx():
 
 def test_original_vs_instrumented_output_ccx_with_input_data():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser', 'ucnot_3q_input.qasm')
+
+def test_original_vs_instrumented_output_ccx_ccx_with_input_data():
+    template('example-to-be-instrumented-by-ccx-ccx.qasm', 'example-instrumented-by-ccx-ccx.ser', 'ucnot_3q_input.qasm')
 
 def test_original_vs_instrumented_output_cx_with_input_data():
     template('example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.ser', 'ucnot_2q_input.qasm')

@@ -72,6 +72,9 @@ def test_cu1_instrumentation():
 def test_ccx_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser')
 
+def test_ccx_ccx_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-ccx-ccx.qasm', 'example-instrumented-by-ccx-ccx.ser')
+
 def test_rccx_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-rccx.qasm', 'example-instrumented-by-rccx.ser')
 
