@@ -121,14 +121,14 @@ options:
   --input-file, -i INPUT_FILE
                         Path to a quantum program (written in QASM)
   --output-file, -o OUTPUT_FILE
-                        Path to where the instrumented quantum program will be written
+                        Path to where the instrumented quantum program will be written (written in binary)
 ```
 
 ### `coverage` command
 
 ```
-usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE --output-components-file OUTPUT_COMPONENTS_FILE
-                    --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-matrix-file OUTPUT_MATRIX_FILE
+usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE --output-probabilities-file OUTPUT_PROBABILITIES_FILE
+                    --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-conditions-file OUTPUT_CONDITIONS_FILE
 
 options:
   -h, --help            show this help message and exit
@@ -142,12 +142,12 @@ options:
   --seed [SEED]         Seed used by the simulator
   --output-file, -o OUTPUT_FILE
                         Path to where the coverage value will be written
-  --output-components-file OUTPUT_COMPONENTS_FILE
-                        Path to where the set of instrumented components will be written
+  --output-probabilities-file OUTPUT_PROBABILITIES_FILE
+                        Path to where the set probability values will be written
   --output-measurements-file OUTPUT_MEASUREMENTS_FILE
                         Path to where the measurements will be written
-  --output-matrix-file OUTPUT_MATRIX_FILE
-                        Path to where the coverage matrix will be written
+  --output-conditions-file OUTPUT_CONDITIONS_FILE
+                        Path to where the condition values will be written
 ```
 
 ## Usage example
