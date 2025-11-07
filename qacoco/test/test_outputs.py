@@ -139,6 +139,9 @@ def test_original_vs_instrumented_output_csx():
 def test_original_vs_instrumented_output_c3sx():
     template('example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx.ser')
 
+def test_original_vs_instrumented_output_ghz_indep_qiskit_2():
+    template('ghz_indep_qiskit_2.qasm', 'ghz_indep_qiskit_2.ser')
+
 def test_original_vs_instrumented_output_ccx_with_input_data():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser', 'ucnot_3q_input.qasm')
 

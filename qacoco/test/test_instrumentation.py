@@ -110,3 +110,6 @@ def test_csx_instrumentation():
 
 def test_c3sx_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-c3sx.qasm', 'example-instrumented-by-c3sx.ser')
+
+def test_ghz_indep_qiskit_2_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'ghz_indep_qiskit_2.qasm', 'ghz_indep_qiskit_2.ser')
