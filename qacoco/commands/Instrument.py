@@ -67,7 +67,7 @@ class GateInstrumentation:
 
             # Transpile the controlled gate to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
             # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
-            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=3)
+            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
 
             transpiled_cx_index = 1
             # Iterate over the transpiled circuit
