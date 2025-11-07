@@ -67,11 +67,14 @@ def template(monkeypatch, input: str,
         for tmp_file in [tmp_output_file, tmp_components_file, tmp_measurements_file, tmp_matrix_file]:
             tmp_file.unlink(missing_ok=True)
 
-def test_one_cx_50_condition_coverage_50_decision_coverage(monkeypatch):
+def test_cx_coverage(monkeypatch):
     template(monkeypatch, 'example-instrumented-by-cx.ser', 1, 2, 0.5, 1, 2, 0.5, 1, 2, 1)
 
-def test_two_ccx_50_condition_coverage_50_decision_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-ccx.ser', 6, 12, 0.5, 2, 4, 0.5, 6, 64, 1)
+def test_ccx_coverage(monkeypatch):
+    template(monkeypatch, 'example-instrumented-by-ccx.ser', 6, 12, 0.5, 2, 4, 0.5, 1, 64, 1)
 
-def test_cswap_paper_86_condition_coverage_100_decision_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-cswap-paper.ser', 12, 16, 0.66, 2, 2, 1, 12, 256, 1)
+def test_cswap_paper_coverage(monkeypatch):
+    template(monkeypatch, 'example-instrumented-by-cswap-paper.ser', 12, 16, 0.66, 2, 2, 1, 16, 256, 1)
+
+def test_ccx_ccx_coverage(monkeypatch):
+    template(monkeypatch, 'example-instrumented-by-ccx-ccx.ser', 12, 24, 0.5, 4, 8, 0.5, 1, 4096, 1)

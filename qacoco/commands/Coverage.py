@@ -97,7 +97,7 @@ class Coverage(Command):
         for prefix in prefixes:
             group_cols = [c for c in probs_cx.columns if c.startswith(prefix + '_')]
             subset = probs_cx[group_cols]
-            self._log.debug("Cx gates probabilities for controlled gate %s is\n%s", prefix, subset)
+            self._log.debug("Cx gates probabilities for controlled gate %s are\n%s", prefix, subset)
 
             # Loop over cx gates probabilities of controlled gate
             for cx_gate in set(subset.columns):
@@ -128,7 +128,7 @@ class Coverage(Command):
         for controlled_gate in set(values_no_cx.columns):
             # Get decision gate coverage data
             controlled_gate_decision_coverage_value = values_no_cx.loc[:, values_no_cx.columns == controlled_gate].iloc[0, 0]
-            self._log.debug("Controlled gate %s values of are\n%s", controlled_gate, controlled_gate_decision_coverage_value)
+            self._log.debug("Controlled gate %s is\n%s", controlled_gate, controlled_gate_decision_coverage_value)
             # Handle floating point tolerance
             is_plus1  = np.isclose(controlled_gate_decision_coverage_value,  1.0, rtol=1e-9, atol=1e-9)
             is_minus1 = np.isclose(controlled_gate_decision_coverage_value, -1.0, rtol=1e-9, atol=1e-9)
@@ -175,7 +175,7 @@ class Coverage(Command):
         return jain_dc_index
 
     def __compute_program_path_coverage(self, matrix):
-        numerator = 0
+        numerator = 1
         total_numerator = 1
         denominator = 0
         # Get condition values
@@ -187,7 +187,7 @@ class Coverage(Command):
         for prefix in prefixes:
             group_cols = [c for c in values_cx.columns if c.startswith(prefix + '_')]
             subset = values_cx[group_cols]
-            self._log.debug("Cx gates values for controlled gate %s is\n%s", prefix, subset)
+            self._log.debug("Cx gates values for controlled gate %s are\n%s", prefix, subset)
             # Add number of cx gates, i.e., number of columns in the subset dataframe
             num_cx_gates = len(subset.columns)
             denominator += num_cx_gates
@@ -209,10 +209,13 @@ class Coverage(Command):
                     true_branch  = 1
                     false_branch = 1
                 # Append data
-                numerator += (true_branch + false_branch)
+                numerator *= (true_branch + false_branch)
 
-            self._log.debug("Path coverage of %s is %s", prefix, numerator / 2 ** num_cx_gates)
+            self._log.debug("Executed paths for %s is %s", prefix, numerator)
+            self._log.debug("Path coverage of %s is %s", prefix, numerator / (2 ** num_cx_gates))
             total_numerator *= numerator
+            # Reset numerator for next controlled gate
+            numerator = 1
 
         denominator = 2 ** denominator
         assert denominator > 0
