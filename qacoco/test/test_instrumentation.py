@@ -31,10 +31,9 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
             pickle.dump(qc, fd)
 
         # Assert the instrumented circuit
-        assert filecmp.cmp(
-            tmp_file_path,  # Current output
-            os.path.join(TEST_SCRIPT_DIR, 'output', expected_output)  # Expected ouput
-        ) == True
+        with open(tmp_file_path, 'rb') as instrumented_qc, open(os.path.join(TEST_SCRIPT_DIR, 'output', expected_output), 'rb') as expected_qc:
+            assert pickle.load(instrumented_qc) == pickle.load(expected_qc)
+
     finally:
         # Remove temporary file
         os.remove(tmp_file_path)
