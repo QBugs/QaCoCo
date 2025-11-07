@@ -6,16 +6,36 @@ from qiskit import QuantumCircuit, transpile
 from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit_aer import AerSimulator
 
+from ..commands import Instrument
+
 TEST_SCRIPT_DIR: Path = Path(os.path.dirname(os.path.realpath(__file__)))
 
 SEED=0
 SHOTS=1024
 
+GATES_INSTRUMENTABLE = Instrument()._gates_instrumentable
+
 def load_qasm_program(program_path: str):
     # Load program
     qc = load(filename=program_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
-    qc = transpile(qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=SEED, optimization_level=0)
-    return(qc)
+    # Transpile quantum control gates as it is done by the `instrument` command
+    transpiled_qc = qc.copy_empty_like()
+    for i, instruction in enumerate(qc.data):
+        if instruction.operation.name not in GATES_INSTRUMENTABLE:
+            # If the instruction is not one of the controlled gates, add it to the transpiled circuit
+            transpiled_qc.append(instruction)
+        else: # Transpile it
+            # Create a temporary circuit to perform transpilation of the controlled gate
+            tmp_transpiled_qc = qc.copy_empty_like()
+            tmp_transpiled_qc.append(instruction)
+            # Transpile the controlled gate to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
+            # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
+            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
+            # Iterate over the transpiled circuit
+            for tmp_transpiled_instruction in tmp_transpiled_qc.data:
+                # Append the transpiled instruction to the transpiled circuit
+                transpiled_qc.data.append(tmp_transpiled_instruction)
+    return(transpiled_qc)
 
 def load_ser_program(program_path: str):
     # Load program
