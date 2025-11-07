@@ -1,11 +1,9 @@
 import os
 import pathlib
-import filecmp
 import pickle
 import tempfile
-import pytest
 
-from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
+from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 
 from ..commands import Instrument
 from ..commands import GateInstrumentation
