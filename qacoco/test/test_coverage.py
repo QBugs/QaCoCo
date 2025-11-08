@@ -61,20 +61,20 @@ def template(monkeypatch, input: str,
             assert int(num_covered_paths)      == expected_num_covered_paths
             assert int(num_paths)              == expected_num_paths
             assert float(path_coverage)        == int(num_covered_paths) / int(num_paths)
-            assert float(jain_pc_index)        == expected_jain_pc_index
+            assert float(jain_pc_index)        == pytest.approx(expected_jain_pc_index, rel=0.1)
     finally:
         # Remove temporary files
         for tmp_file in [tmp_output_file, tmp_components_file, tmp_measurements_file, tmp_matrix_file]:
             tmp_file.unlink(missing_ok=True)
 
 def test_cx_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-cx.ser', 1, 2, 0.5, 1, 2, 0.5, 1, 2, 1)
+    template(monkeypatch, 'example-instrumented-by-cx.ser', 1, 2, 0.5, 1, 2, 0.5, 1, 2, 0.5)
 
 def test_ccx_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-ccx.ser', 6, 12, 0.5, 2, 4, 0.5, 1, 64, 1)
+    template(monkeypatch, 'example-instrumented-by-ccx.ser', 6, 12, 0.5, 2, 4, 0.5, 1, 64, 0.0156)
 
 def test_cswap_paper_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-cswap-paper.ser', 12, 14, 0.77, 2, 2, 1, 32, 128, 1)
+    template(monkeypatch, 'example-instrumented-by-cswap-paper.ser', 12, 14, 0.77, 2, 2, 1, 32, 128, 0.25)
 
 def test_ccx_ccx_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-ccx-ccx.ser', 12, 24, 0.5, 4, 8, 0.5, 1, 4096, 1)
+    template(monkeypatch, 'example-instrumented-by-ccx-ccx.ser', 12, 24, 0.5, 4, 8, 0.5, 1, 4096, 0.000244)

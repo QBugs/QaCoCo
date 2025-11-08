@@ -177,7 +177,7 @@ class Coverage(Command):
     def __compute_program_path_coverage(self, matrix):
         numerator = 1
         total_numerator = 1
-        denominator = 0
+        total_cx_gates = 0
         # Get condition values
         values_cx = matrix[[c for c in matrix.columns if "_value" in c and "cx" in c.split("_")[1:]]]
         # Separate by controlled gate by finding unique prefixes
@@ -189,8 +189,7 @@ class Coverage(Command):
             subset = values_cx[group_cols]
             self._log.debug("Cx gates values for controlled gate %s are\n%s", prefix, subset)
             # Add number of cx gates, i.e., number of columns in the subset dataframe
-            num_cx_gates = len(subset.columns)
-            denominator += num_cx_gates
+            total_cx_gates += len(subset.columns)
 
             # Loop over cx gates values of controlled gate
             for cx_gate in set(subset.columns):
@@ -212,20 +211,55 @@ class Coverage(Command):
                 numerator *= (true_branch + false_branch)
 
             self._log.debug("Executed paths for %s is %s", prefix, numerator)
-            self._log.debug("Path coverage of %s is %s", prefix, numerator / (2 ** num_cx_gates))
+            self._log.debug("Path coverage of %s is %s", prefix, numerator / (2 ** len(subset.columns)))
             total_numerator *= numerator
             # Reset numerator for next controlled gate
             numerator = 1
 
-        denominator = 2 ** denominator
+        denominator = 2 ** total_cx_gates
         assert denominator > 0
         coverage = total_numerator / denominator
         assert 0.0 <= coverage <= 1.0
 
         return total_numerator, denominator, coverage
 
-    def __compute_jain_index_path_coverage(self, df_probs):
-        return 1
+    def __compute_jain_index_path_coverage(self, matrix):
+        numerator = 1
+        denominator = 1
+        total_cx_gates = 0
+        # Get condition probabilities
+        probs_cx = matrix[[c for c in matrix.columns if "_probability" in c and "cx" in c.split("_")[1:]]]
+        # Separate by controlled gate by finding unique prefixes
+        prefixes = sorted({self.get_prefix(c) for c in probs_cx.columns if '_' in c})
+
+        # Loop over controlled gates
+        for prefix in prefixes:
+            group_cols = [c for c in probs_cx.columns if c.startswith(prefix + '_')]
+            subset = probs_cx[group_cols]
+            self._log.debug("Cx gates probabilities for controlled gate %s are\n%s", prefix, subset)
+            total_cx_gates += len(subset.columns)
+
+            # Loop over cx gates probabilities of controlled gate
+            for cx_gate in set(subset.columns):
+                # Get condition gate coverage data
+                cx_probability = probs_cx.loc[:, probs_cx.columns == cx_gate]
+                self._log.debug("Path coverage probability of %s is\n%s", cx_gate, cx_probability)
+                # Get condition probabilities for cx gate
+                condition_prob_0 = cx_probability.iloc[0, 0][0]
+                # self._log.debug("Coverage probability of 0 state for %s is %s", cx_gate, condition_prob_0)
+                condition_prob_1 = cx_probability.iloc[0, 0][1]
+                # self._log.debug("Coverage probability of 1 state for %s is %s", cx_gate, condition_prob_1)
+                # Append data
+                numerator *= (condition_prob_0 + condition_prob_1)
+                denominator *= (condition_prob_0 ** 2 + condition_prob_1 ** 2)
+
+            self._log.debug("Executed paths probability numerator for %s is %s", prefix, numerator)
+            self._log.debug("Executed paths probability denominator for %s is %s", prefix, denominator)
+
+        jain_pc_index = (numerator ** 2) / (2 ** total_cx_gates * denominator)
+        assert 0.0 <= jain_pc_index <= 1.0
+
+        return jain_pc_index
 
     """
     Computes the coverage of a given (1) a quantum program (written in QASM) and
