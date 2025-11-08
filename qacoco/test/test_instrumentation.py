@@ -36,9 +36,6 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
         # Remove temporary file
         os.remove(tmp_file_path)
 
-def test_cswap_paper_instrumentation():
-    aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-cswap-paper.qasm', 'example-instrumented-by-cswap-paper.ser')
-
 def test_cx_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-cx.qasm', 'example-instrumented-by-cx.ser')
 

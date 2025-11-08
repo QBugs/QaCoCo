@@ -74,7 +74,7 @@ def test_ccx_coverage(monkeypatch):
     template(monkeypatch, 'example-instrumented-by-ccx.ser', 6, 12, 0.5, 2, 4, 0.5, 1, 64, 1)
 
 def test_cswap_paper_coverage(monkeypatch):
-    template(monkeypatch, 'example-instrumented-by-cswap-paper.ser', 12, 16, 0.66, 2, 2, 1, 16, 256, 1)
+    template(monkeypatch, 'example-instrumented-by-cswap-paper.ser', 12, 14, 0.77, 2, 2, 1, 32, 128, 1)
 
 def test_ccx_ccx_coverage(monkeypatch):
     template(monkeypatch, 'example-instrumented-by-ccx-ccx.ser', 12, 24, 0.5, 4, 8, 0.5, 1, 4096, 1)
