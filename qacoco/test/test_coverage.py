@@ -20,10 +20,10 @@ def template(monkeypatch, input: str,
    expected_num_covered_paths: int, expected_num_paths: int, expected_jain_pc_index: float):
 
     # Create temporary files
-    tmp_output_file: Path       = Path(tempfile.NamedTemporaryFile().name)
-    tmp_components_file: Path   = Path(tempfile.NamedTemporaryFile().name)
+    tmp_output_file: Path = Path(tempfile.NamedTemporaryFile().name)
     tmp_measurements_file: Path = Path(tempfile.NamedTemporaryFile().name)
-    tmp_matrix_file: Path       = Path(tempfile.NamedTemporaryFile().name)
+    tmp_expectation_values_file: Path = Path(tempfile.NamedTemporaryFile().name)
+    tmp_probabilities_file: Path = Path(tempfile.NamedTemporaryFile().name)
 
     try:
         # Simulate args
@@ -31,9 +31,9 @@ def template(monkeypatch, input: str,
             'coverage',
             '--input-file', os.path.join(TEST_SCRIPT_DIR, 'output', input),
             '--output-file', str(tmp_output_file),
-            '--output-components-file', str(tmp_components_file),
             '--output-measurements-file', str(tmp_measurements_file),
-            '--output-matrix-file', str(tmp_matrix_file)
+            '--output-expectation-values-file', str(tmp_expectation_values_file),
+            '--output-probabilities-file', str(tmp_probabilities_file)
         ])
 
         # Run coverage
@@ -41,9 +41,9 @@ def template(monkeypatch, input: str,
 
         # Assert automatically generated files
         assert is_file_nonempty(tmp_output_file) == True
-        # assert is_file_nonempty(tmp_components_file) == True
         assert is_file_nonempty(tmp_measurements_file) == True
-        # assert is_file_nonempty(tmp_matrix_file) == True
+        assert is_file_nonempty(tmp_expectation_values_file) == True
+        assert is_file_nonempty(tmp_probabilities_file) == True
 
         # Assert computed coverage values
         with tmp_output_file.open() as f:
@@ -64,7 +64,7 @@ def template(monkeypatch, input: str,
             assert float(jain_pc_index)        == pytest.approx(expected_jain_pc_index, rel=0.1)
     finally:
         # Remove temporary files
-        for tmp_file in [tmp_output_file, tmp_components_file, tmp_measurements_file, tmp_matrix_file]:
+        for tmp_file in [tmp_output_file, tmp_measurements_file, tmp_expectation_values_file, tmp_probabilities_file]:
             tmp_file.unlink(missing_ok=True)
 
 def test_cx_coverage(monkeypatch):

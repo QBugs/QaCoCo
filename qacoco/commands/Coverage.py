@@ -30,9 +30,9 @@ class Coverage(Command):
         self.parser.add_argument('--num-shots', help='Number of shots', required=False, nargs='?', type=int, default=10)
         self.parser.add_argument('--seed', help='Seed used by the simulator', required=False, nargs='?', type=int, default=0)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
-        self.parser.add_argument('--output-components-file', action='store', help="Path to where the set of instrumented components will be written", required=True, type=pathlib.Path)
-        self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements will be written", required=True, type=pathlib.Path)
-        self.parser.add_argument('--output-matrix-file', action='store', help="Path to where the coverage matrix will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements and counts will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-expectation-values-file', action='store', help="Path to where the expectation values computed by save_expectation_value will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-probabilities-file', action='store', help="Path to where the probabilities values computed by save_probabilities will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
     def get_prefix(self, column_name):
@@ -277,9 +277,9 @@ class Coverage(Command):
         num_shots: int = args.num_shots
         seed: int = args.seed
         output_file_path: str = args.output_file.as_posix()
-        output_components_file_path: str = args.output_components_file.as_posix()
         output_measurements_file_path: str = args.output_measurements_file.as_posix()
-        output_matrix_file_path: str = args.output_matrix_file.as_posix()
+        output_expectation_values_file_path: str = args.output_expectation_values_file.as_posix()
+        output_probabilities_file_path: str = args.output_probabilities_file.as_posix()
 
         # Set seed for Python's random module
         random.seed(seed)
@@ -338,9 +338,9 @@ class Coverage(Command):
         # print("Counts DataFrame:\n", df_counts)
 
         # Write coverage values to the provided file
-        df_values.to_csv(output_matrix_file_path, sep=' ', index=False, header=False)
+        df_values.to_csv(output_expectation_values_file_path, sep=' ', index=False, header=False)
         # Write probability values to the provided file
-        df_probs.to_csv(output_components_file_path, sep=' ', index=False, header=False)
+        df_probs.to_csv(output_probabilities_file_path, sep=' ', index=False, header=False)
         # Write measurements to the provided file
         df_counts.to_csv(output_measurements_file_path, sep=' ', index=False, header=True)
 
