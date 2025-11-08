@@ -107,7 +107,7 @@ options:
 
 Commands:
   {instrument,coverage}
-    instrument          Instrument a given a quantum program (written in QASM)
+    instrument          Instrument a given a quantum program (written in OpenQASM)
     coverage            Compute the coverage of a given a quantum program (written in QASM) and its input state vector, if any
 ```
 
@@ -119,16 +119,16 @@ usage: qacoco instrument [-h] --input-file INPUT_FILE --output-file OUTPUT_FILE
 options:
   -h, --help            show this help message and exit
   --input-file, -i INPUT_FILE
-                        Path to a quantum program (written in QASM)
+                        Path to a quantum program (written in OpenQASM)
   --output-file, -o OUTPUT_FILE
-                        Path to where the instrumented quantum program will be written (written in binary)
+                        Path to where the instrumented quantum program will be serialized
 ```
 
 ### `coverage` command
 
 ```
-usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE --output-probabilities-file OUTPUT_PROBABILITIES_FILE
-                    --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-conditions-file OUTPUT_CONDITIONS_FILE
+usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE
+                       --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-expectation-values-file OUTPUT_EXPECTATION_VALUES_FILE --output-probabilities-file OUTPUT_PROBABILITIES_FILE
 
 options:
   -h, --help            show this help message and exit
@@ -142,12 +142,12 @@ options:
   --seed [SEED]         Seed used by the simulator
   --output-file, -o OUTPUT_FILE
                         Path to where the coverage value will be written
-  --output-probabilities-file OUTPUT_PROBABILITIES_FILE
-                        Path to where the set probability values will be written
   --output-measurements-file OUTPUT_MEASUREMENTS_FILE
-                        Path to where the measurements will be written
-  --output-conditions-file OUTPUT_CONDITIONS_FILE
-                        Path to where the condition values will be written
+                        Path to where the measurements and counts will be written
+  --output-expectation-values-file OUTPUT_EXPECTATION_VALUES_FILE
+                        Path to where the expectation values computed by save_expectation_value will be written
+  --output-probabilities-file OUTPUT_PROBABILITIES_FILE
+                        Path to where the probabilities values computed by save_probabilities will be written
 ```
 
 ## Usage example
@@ -160,176 +160,163 @@ Given the following example quantum program written in [QASM](https://github.com
 OPENQASM 2.0;
 include "qelib1.inc";
 qreg q[3];
-creg c[3];
-ccx q[0], q[1], q[2];
+creg c[1];
+h q[0];
+cswap q[0],q[1],q[2];
+h q[0];
 measure q[0] -> c[0];
-measure q[1] -> c[1];
-measure q[2] -> c[2];
 ```
 
-one could run QaCoCo as
+which in Python/Qiskit would be:
+
+```python
+from qiskit import QuantumCircuit
+qc = QuantumCircuit(3, 1)
+qc.h([0])
+qc.cswap([0], [1], [2])
+qc.h([0])
+qc.measure([0], [0])
+```
+
+and its correspondent transpilation, i.e., decomposition of the `cswap` controlled gate into QE hardware primitives:
+
+```python
++ from math import pi
+  from qiskit import QuantumCircuit
+  qc = QuantumCircuit(3, 3)
+  qc.h([0])
+- qc.cswap([0], [1], [2])
++ qc.u(pi/2, pi/2, -pi/2, [1])
++ qc.u(pi/2, 0.0, 0.10, [2])
++ qc.cx([1], [2])
++ qc.u(pi/2, -pi/2, pi/2, [1])
++ qc.u(1.47, -3*pi/4, pi/2, [2])
++ qc.cx([0], [2])
++ qc.p(pi/4, [2])
++ qc.cx([1], [2])
++ qc.p(pi/4, [1])
++ qc.p(-pi/4, [2])
++ qc.cx([0], [2])
++ qc.cx([0], [1])
++ qc.p(pi/4, [0])
++ qc.p(-pi/4, [1])
++ qc.cx([0], [1])
++ qc.u(pi/2, 0.0, -3*pi/4, [2])
++ qc.cx([2], [1])
+  qc.h([0])
+  qc.measure([0], [0])
+```
+
+Note that the `cswap` control gate in the original program was transpiled into 7 `cx` gates.
+
+One could run QaCoCo as:
 
 ```bash
 qacoco instrument \
   --input-file example.qasm \
-  --output-file example-instrumented.qasm
+  --output-file example-instrumented.ser
 ```
 
-which should produce the `example-instrumented.qasm` file with the following content:
+which should produce a binary file (`example-instrumented.ser` with the instrumented version of the transpiled program). Although there is no human readable representation of the `example-instrumented.ser` file because it is a binary file, the following shows the code injected by QaCoCo's instrumentation:
 
-```qasm
-OPENQASM 2.0;
-include "qelib1.inc";
-qreg q[3];
-qreg qreg_for_instr[1];
-creg c[3];
-creg reg_for_ccx_0_cx_1[1];
-creg reg_for_ccx_0_cx_2[1];
-creg reg_for_ccx_0_cx_3[1];
-creg reg_for_ccx_0_cx_4[1];
-creg reg_for_ccx_0_cx_5[1];
-creg reg_for_ccx_0_cx_6[1];
-u2(0,pi) q[2];
-cx q[1],q[2];
-cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_1[0];
-reset qreg_for_instr[0];
-u1(-pi/4) q[2];
-cx q[0],q[2];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_2[0];
-reset qreg_for_instr[0];
-u1(pi/4) q[2];
-cx q[1],q[2];
-cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_3[0];
-reset qreg_for_instr[0];
-u1(pi/4) q[1];
-u1(-pi/4) q[2];
-cx q[0],q[2];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_4[0];
-reset qreg_for_instr[0];
-cx q[0],q[1];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_5[0];
-reset qreg_for_instr[0];
-u1(pi/4) q[0];
-u1(-pi/4) q[1];
-cx q[0],q[1];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_6[0];
-reset qreg_for_instr[0];
-u2(0,-3*pi/4) q[2];
-measure q[0] -> c[0];
-measure q[1] -> c[1];
-measure q[2] -> c[2];
+```python
+from math import pi
+from qiskit import QuantumCircuit
++ from qiskit_aer import AerSimulator
++ from qiskit.quantum_info import Pauli
++ z = Pauli('Z')
+qc = QuantumCircuit(3, 3)
+qc.h([0])
+qc.u(pi/2, pi/2, -pi/2, [1])
+qc.u(pi/2, 0.0, 0.10, [2])
+qc.cx([1], [2])
++ qc.save_expectation_value(z, [1], 'cswap_1_cx_1_value')
++ qc.save_probabilities([1], 'cswap_1_cx_1_probability')
+qc.u(pi/2, -pi/2, pi/2, [1])
+qc.u(1.47, -3*pi/4, pi/2, [2])
+qc.cx([0], [2])
++ qc.save_expectation_value(z, [0], 'cswap_1_cx_2_value')
++ qc.save_probabilities([0], 'cswap_1_cx_2_probability')
+qc.p(pi/4, [2])
+qc.cx([1], [2])
++ qc.save_expectation_value(z, [1], 'cswap_1_cx_3_value')
++ qc.save_probabilities([1], 'cswap_1_cx_3_probability')
+qc.p(pi/4, [1])
+qc.p(-pi/4, [2])
+qc.cx([0], [2])
++ qc.save_expectation_value(z, [0], 'cswap_1_cx_4_value')
++ qc.save_probabilities([0], 'cswap_1_cx_4_probability')
+qc.cx([0], [1])
++ qc.save_expectation_value(z, [0], 'cswap_1_cx_5_value')
++ qc.save_probabilities([0], 'cswap_1_cx_5_probability')
+qc.p(pi/4, [0])
+qc.p(-pi/4, [1])
+qc.cx([0], [1])
++ qc.save_expectation_value(z, [0], 'cswap_1_cx_6_value')
++ qc.save_probabilities([0], 'cswap_1_cx_6_probability')
+qc.u(pi/2, 0.0, -3*pi/4, [2])
+qc.cx([2], [1])
++ qc.save_expectation_value(z, [2], 'cswap_1_cx_7_value')
++ qc.save_probabilities([2], 'cswap_1_cx_7_probability')
++ qc.save_expectation_value(z, [0], 'cswap_1_value_1')
++ qc.save_probabilities([0], 'cswap_1_probability_1')
+qc.h([0])
+qc.measure([0], [0])
 ```
 
-Note that the `ccx` control gate in the original program was transpiled into 6 `cx` gates and each of it was instrumented.
+- [`save_expectation_value`](https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.library.save_expectation_value.html) which computes and stores the expectation value of one or more operators with respect to the quantum state during a simulation. It  takes as input the operator (e.g., `Pauli('Z')`), the list of qubits the operator acts on, and a unique label name for later retrieving the stored result. ⟨Z⟩ ranges from −1.0 to +1.0 whereas −1.0 means the control qubit of the controlled gate is certainly in the |1⟩ state at that point in the circuit; and +1.0 means the control qubit is certainly in the |0⟩ state.
 
-Also note that, e.g., the `reg_for_ccx_0_cx_1` is injected by the instrumentation and can be describe as:
-- `reg_for_` is just the identified of a register that is used by the instrumentation (and later by the coverage analysis).
-- `ccx_0` identifies the first `ccx` control gate in the code under analysis (line 5 in the original program).
-- `cx_1` identified the first `cx` control gate in the transpiled version of the gate under instrumentation (i.e., `ccx`).
+The format of the label used in `save_expectation_value` is: `<name of the control gate in the non-transpiled program>_<its index>_cx_<cx index>_value`.
+
+- [`save_probabilities`](https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.library.save_probabilities.html) which computes and stores measurement outcome probabilities vector of one or more operators with respect to the quantum state during a simulation. It takes as input the list of qubits the operator acts on and a unique label name for retrieving the stored result.
+
+The format of the label used in `save_probabilities` is: `<name of the control gate in the non-transpiled program>_<its index>_probability_<control qubit index>`.
 
 ### Coverage example
 
-Given the instrumented quantum program `example-instrumented.qasm` generated by QaCoCo's `instrument` command in the previous section:
-
-```qasm
-OPENQASM 2.0;
-include "qelib1.inc";
-qreg q[3];
-qreg qreg_for_instr[1];
-creg c[3];
-creg reg_for_ccx_0_cx_1[1];
-creg reg_for_ccx_0_cx_2[1];
-creg reg_for_ccx_0_cx_3[1];
-creg reg_for_ccx_0_cx_4[1];
-creg reg_for_ccx_0_cx_5[1];
-creg reg_for_ccx_0_cx_6[1];
-u2(0,pi) q[2];
-cx q[1],q[2];
-cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_1[0];
-reset qreg_for_instr[0];
-u1(-pi/4) q[2];
-cx q[0],q[2];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_2[0];
-reset qreg_for_instr[0];
-u1(pi/4) q[2];
-cx q[1],q[2];
-cx q[1],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_3[0];
-reset qreg_for_instr[0];
-u1(pi/4) q[1];
-u1(-pi/4) q[2];
-cx q[0],q[2];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_4[0];
-reset qreg_for_instr[0];
-cx q[0],q[1];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_5[0];
-reset qreg_for_instr[0];
-u1(pi/4) q[0];
-u1(-pi/4) q[1];
-cx q[0],q[1];
-cx q[0],qreg_for_instr[0];
-measure qreg_for_instr[0] -> reg_for_ccx_0_cx_6[0];
-reset qreg_for_instr[0];
-u2(0,-3*pi/4) q[2];
-measure q[0] -> c[0];
-measure q[1] -> c[1];
-measure q[2] -> c[2];
-```
-
-one could run QaCoCo as
+Given the instrumented quantum program `example-instrumented.ser` generated by QaCoCo's `instrument` command in the previous section one could run QaCoCo's coverage command as:
 
 ```bash
 qacoco coverage \
-  --input-file example-instrumented.qasm \
+  --input-file example-instrumented.ser \
   --output-file example-coverage.csv \
-  --output-components-file example-components.txt \
   --output-measurements-file example-measurements.txt \
-  --output-matrix-file example-matrix.txt
+  --output-expectation-values-file example-expectation-values.txt \
+  --output-probabilities-file example-probabilities.txt
 ```
 
 The `coverage` command should produce four files:
 
-- `example-components.txt`, the set of components (i.e., quantum control gates), one per row, used to compute coverage, e.g.:
+- `example-measurements.txt`, the measurements and their respective counts computed by the quantum simulator, e.g.:
+
 ```
-ccx:0#1
-ccx:0#2
-ccx:0#3
-ccx:0#4
-ccx:0#5
-ccx:0#6
+measurements count
+0x0 10
 ```
 
-- `example-measurements.txt`, the measurements at the end of the circuit, e.g.:
+- `example-expectation-values.txt`, the expectation values computed by `save_expectation_value`, e.g.,
+
 ```
-c c c reg_for_ccx_0_cx_1 reg_for_ccx_0_cx_2 reg_for_ccx_0_cx_3 reg_for_ccx_0_cx_4 reg_for_ccx_0_cx_5 reg_for_ccx_0_cx_6
-0 0 0 0 0 0 0 0 0
+-4.930380657631324e-32 0.9999999999999998 2.7755575615628914e-17 2.7755575615628914e-17 2.7755575615628914e-17 0.9999999999999998 -6.763438352148367e-33 2.220446049250313e-16
 ```
 
-- `example-matrix.txt`, the coverage matrix, where each rows (expect the last one) report the coverage of the component in the correspondent column. The last column is the probability of coverage reported in the other columns. For example:
+- `example-probabilities.txt`, the expectation values computed by `save_probabilities`, e.g.,
+
 ```
-0 0 0 0 0 0
+"[0.5 0.5]" "[1.00000000e+00 2.11415878e-31]" "[0.5 0.5]" "[0.5 0.5]" "[0.5 0.5]" "[0.5 0.5]" "[1.00000000e+00 1.60753511e-32]" "[0.5 0.5]"
 ```
 
 - `example-coverage.csv`, the condition, decision, path coverage of the quantum program, e.g.:
+
 ```
-num_covered_conditions,num_conditions,condition_coverage,num_covered_decisions,num_decisions,decision_coverage,num_covered_paths,num_paths,path_coverage
-6,12,0.5,1,2,0.5,1,64,0.015625
+num_covered_conditions,num_conditions,condition_coverage,jain_cc_index,num_covered_decisions,num_decisions,decision_coverage,jain_dc_index,num_covered_paths,num_paths,path_coverage, jain_pc_index
+12,14,0.8571428571428571,0.7777777777777779,2,2,1.0,1.0,32,128,0.25,0.25
 ```
 
-In a nutshell, and given there are 6 `cx` control gates in the instrumented version (all belonging to the complex control gate `ccx` in the original program):
-* 6 conditions out of 12 condition outcomes (6 `cx` gate times 2 outcomes each, `true` and `false`) are covered.
-* Only one decision out of 2 decision outcomes (`true` and `false` of the `ccx` in the original program) is covered.
-* Only one path out of 64 combinations of condition outcomes (2^6) is covered.
+In a nutshell, and given there are 7 `cx` control gates in the instrumented version (all belonging to the complex control gate `cswap` in the original program):
+* 12 out of 14 condition outcomes (7 `cx` gates times 2 outcomes each, `true` and `false`) are covered.
+* 2 out of 2 decision outcomes (`true` and `false` of the `cswap` in the original program) are covered.
+* 32 paths out of 128 combinations of condition outcomes (2^7) are covered.
 
 ## License
 
