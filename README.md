@@ -108,7 +108,7 @@ options:
 Commands:
   {instrument,coverage}
     instrument          Instrument a given a quantum program (written in OpenQASM)
-    coverage            Compute the coverage of a given a quantum program (written in QASM) and its input state vector, if any
+    coverage            Compute the coverage of a given an instrumented quantum program and its input state vector, if any
 ```
 
 ### `instrument` command
@@ -133,7 +133,7 @@ usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DAT
 options:
   -h, --help            show this help message and exit
   --input-file, -i INPUT_FILE
-                        Path to a quantum program (written in QASM)
+                        Path to the instrumented quantum program
   --input-data-file, -p INPUT_DATA_FILE
                         Path to a file with the input data (as a quantum circuit in QASM format) to initialize the quantum circuit (by default, the circuit is either initialized with a default input state
                         vector, i.e., |00 ··· 0⟩, or any data defined within the circuit itself)

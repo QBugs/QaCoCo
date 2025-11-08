@@ -1,4 +1,5 @@
 """ Coverage command. """
+
 import pickle
 import sys
 import argparse
@@ -9,9 +10,7 @@ import pandas as pd
 import numpy as np
 import qiskit.qasm2
 
-from qiskit.qasm2 import load, dump, LEGACY_CUSTOM_INSTRUCTIONS, dumps
-from qiskit.circuit import CircuitInstruction
-from qiskit.circuit.library import Initialize
+from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit_aer import AerSimulator
 
 from .Command import *
@@ -24,8 +23,8 @@ class Coverage(Command):
         super().__init__('coverage')
 
     def set_arguments(self, subparsers: argparse._SubParsersAction) -> None:
-        self.parser = subparsers.add_parser('coverage', help="Compute the coverage of a given a quantum program (written in QASM) and its input state vector, if any")
-        self.parser.add_argument('--input-file', '-i', action='store', help="Path to a quantum program (written in QASM)", required=True, type=pathlib.Path)
+        self.parser = subparsers.add_parser('coverage', help="Compute the coverage of a given an instrumented quantum program and its input state vector, if any")
+        self.parser.add_argument('--input-file', '-i', action='store', help="Path to the instrumented quantum program", required=True, type=pathlib.Path)
         self.parser.add_argument('--input-data-file', '-p', action='store', help="Path to a file with the input data (as a quantum circuit in QASM format) to initialize the quantum circuit (by default, the circuit is either initialized with a default input state vector, i.e., |00 ··· 0⟩, or any data defined within the circuit itself)", required=False, type=pathlib.Path)
         self.parser.add_argument('--num-shots', help='Number of shots', required=False, nargs='?', type=int, default=10)
         self.parser.add_argument('--seed', help='Seed used by the simulator', required=False, nargs='?', type=int, default=0)
@@ -262,7 +261,7 @@ class Coverage(Command):
         return jain_pc_index
 
     """
-    Computes the coverage of a given (1) a quantum program (written in QASM) and
+    Computes the coverage of a given (1) an instrumented quantum program and
     (2) its input state vector. It then writes to the provided output file the
     computed metric value.
     """
