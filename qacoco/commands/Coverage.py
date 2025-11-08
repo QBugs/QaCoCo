@@ -246,9 +246,9 @@ class Coverage(Command):
                 self._log.debug("Path coverage probability of %s is\n%s", cx_gate, cx_probability)
                 # Get condition probabilities for cx gate
                 condition_prob_0 = cx_probability.iloc[0, 0][0]
-                # self._log.debug("Coverage probability of 0 state for %s is %s", cx_gate, condition_prob_0)
+                self._log.debug("Coverage probability of 0 state for %s is %s", cx_gate, condition_prob_0)
                 condition_prob_1 = cx_probability.iloc[0, 0][1]
-                # self._log.debug("Coverage probability of 1 state for %s is %s", cx_gate, condition_prob_1)
+                self._log.debug("Coverage probability of 1 state for %s is %s", cx_gate, condition_prob_1)
                 # Append data
                 numerator *= (condition_prob_0 + condition_prob_1)
                 denominator *= (condition_prob_0 ** 2 + condition_prob_1 ** 2)
@@ -269,6 +269,10 @@ class Coverage(Command):
     def __call__(self, args: argparse.Namespace):
         self._log.debug("Executing %s", self.name)
 
+        #
+        # Arguments
+        #
+
         # Parse arguments
         input_file_path: str = args.input_file.as_posix()
         input_data_file_path: str = None
@@ -281,13 +285,20 @@ class Coverage(Command):
         output_expectation_values_file_path: str = args.output_expectation_values_file.as_posix()
         output_probabilities_file_path: str = args.output_probabilities_file.as_posix()
 
+        #
+        # Environment
+        #
+
         # Set seed for Python's random module
         random.seed(seed)
         # Set seed for NumPy
         np.random.seed(seed)
 
+        #
+        # Load and run program
+        #
+
         # Load the quantum program from the provided input file
-        #qc = load(filename=input_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
         with open(input_file_path, 'rb') as f:
             qc = pickle.load(f)
         self._log.debug("Loaded circuit:\n%s", lambda: qc.draw())
@@ -310,93 +321,82 @@ class Coverage(Command):
 
         #
         # Convert the results computed by the simulator into 3 dataframes
-        # one for counts, one for the expected values, and one for the probability values
+        # one for counts, one for the expected values, and one for the probability
+        # values and write them to their correspondent output files
         #
 
-        # --- Split dictionary ---
-        #print(result.data(0))
-        value_dict = {k: v for k, v in result.data(0).items() if "_value" in k}
-        prob_dict  = {k: v for k, v in result.data(0).items() if "_probability" in k}
-        counts_dict = result.data(0)["counts"]
+        result_data = result.data(0)
+        self._log.debug("result.data(0):\n%s", result_data)
 
-        # Check there are equal expectation and probability values
-        assert len(value_dict) == len(prob_dict)
+        counts = result_data['counts']
+        self._log.debug("Counts:\n%s", counts)
+        value_dict = {k: v for k, v in result_data.items() if '_value' in k}
+        self._log.debug("value_dict:\n%s", value_dict)
+        prob_dict  = {k: v for k, v in result_data.items() if '_probability' in k}
+        self._log.debug("prob_dict:\n%s", prob_dict)
+        assert len(value_dict) == len(prob_dict) # Check that there is an equal number of expectation values and probability values
 
-        # --- Create DataFrames ---
+        # Create DataFrames and write them to their correspondent files
+        df_counts = pd.DataFrame(list(counts.items()), columns=['measurement', 'count'])
+        self._log.debug("Dataframe (counts):\n%s", df_counts)
+        df_counts.to_csv(output_measurements_file_path, sep=',', index=False, header=True)
+
         df_values = pd.DataFrame([value_dict])
         self._log.debug("Dataframe (values):\n%s", df_values)
+        fd = open(output_expectation_values_file_path, 'w')
+        fd.write(f"label,value\n")
+        for k in value_dict:
+            fd.write(f"{k},{value_dict[k]}\n")
+        fd.close()
 
         df_probs = pd.DataFrame([prob_dict])
         self._log.debug("Dataframe (probabilities):\n%s", df_probs)
+        fd = open(output_probabilities_file_path, 'w')
+        fd.write(f"label,probability_outcome_a,probability_outcome_b\n")
+        for k in prob_dict:
+            fd.write(f"{k},{prob_dict[k][0]},{prob_dict[k][1]}\n")
+        fd.close()
 
-        df_counts = pd.DataFrame(list(counts_dict.items()), columns=["measurements", "count"])
-        self._log.debug("Dataframe (counts):\n%s", df_counts)
-
-        # --- Show them ---
-        # print("Values DataFrame:\n", df_values, "\n")
-        # print("Probabilities DataFrame:\n", df_probs, "\n")
-        # print("Counts DataFrame:\n", df_counts)
-
-        # Write coverage values to the provided file
-        df_values.to_csv(output_expectation_values_file_path, sep=' ', index=False, header=False)
-        # Write probability values to the provided file
-        df_probs.to_csv(output_probabilities_file_path, sep=' ', index=False, header=False)
-        # Write measurements to the provided file
-        df_counts.to_csv(output_measurements_file_path, sep=' ', index=False, header=True)
-
-
-
-        # Print out to the provide file, the set of components that have been instrumented
-        # and for which coverage would be computed
-        # fd = open(output_components_file_path, 'w')
-        # for creg_id in list(df.columns):
-        #     assert bool(PATTERN_CREG_INSTRUMENT.match(creg_id)) == True
-        #     # Write component to the provided file
-        #     name, index, cxindex = parse_creg_name(creg_id)
-        #     component = component_name(name, index, cxindex)
-        #     self._log.debug("%s", component)
-        #     fd.write(f"{component}\n")
         #
-        #     # Given that a quantum control gate, e.g., cx, ccx, etc., might have
-        #     # a different number of control qubits (e.g., cx has one, ccx has two),
-        #     # we must keep the location of such control qubits to compute coverage
-        #     creg_short_id = "{}{}{}".format(name, GATE_NAME_SEPARATOR, index)
-        #     self._log.debug("%s", creg_short_id)
-        #     # Rename column in df
-        #     df = df.rename(columns={creg_id: creg_short_id})
-        # self._log.debug("Dataframe (after renaming columns):\n%s", df)
-
-        # Compute condition coverage
-        condition_coverage = self.__compute_program_condition_coverage(df_values)
-        self._log.debug("Overall condition coverage %s", condition_coverage)
-        print("Overall condition coverage:", condition_coverage)
-
-        # Compute jain index for condition coverage
-        jain_cc_index = self.__compute_jain_index_condition_coverage(df_probs)
-        self._log.debug("Condition coverage Jain's fairness index %s", jain_cc_index)
-        print("Condition coverage Jain's fairness index:", jain_cc_index)
-
         # Compute decision coverage
+        #
+
         decision_coverage = self.__compute_program_decision_coverage(df_values)
         self._log.debug("Overall decision coverage %s", decision_coverage)
         print("Overall decision coverage:", decision_coverage)
 
-        # Compute jain index for decision coverage
         jain_dc_index = self.__compute_jain_index_decision_coverage(df_probs)
         self._log.debug("Decision coverage Jain's fairness index %s", jain_dc_index)
         print("Decision coverage Jain's fairness index:", jain_dc_index)
 
+        #
+        # Compute condition coverage
+        #
+
+        condition_coverage = self.__compute_program_condition_coverage(df_values)
+        self._log.debug("Overall condition coverage %s", condition_coverage)
+        print("Overall condition coverage:", condition_coverage)
+
+        jain_cc_index = self.__compute_jain_index_condition_coverage(df_probs)
+        self._log.debug("Condition coverage Jain's fairness index %s", jain_cc_index)
+        print("Condition coverage Jain's fairness index:", jain_cc_index)
+
+        #
         # Compute path coverage
+        #
+
         path_coverage = self.__compute_program_path_coverage(df_values)
         self._log.debug("Overall path coverage %s", path_coverage)
         print("Overall path coverage:", path_coverage)
 
-        # Compute jain index for path coverage
         jain_pc_index = self.__compute_jain_index_path_coverage(df_probs)
         self._log.debug("Path coverage Jain's fairness index %s", jain_pc_index)
         print("Path coverage Jain's fairness index:", jain_pc_index)
 
+        #
         # Print out to the provided file, the computed coverage
+        #
+
         fd = open(output_file_path, 'w')
         fd.write("num_covered_conditions,num_conditions,condition_coverage,jain_cc_index,"
                  "num_covered_decisions,num_decisions,decision_coverage,jain_dc_index,"

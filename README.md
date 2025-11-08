@@ -290,20 +290,36 @@ The `coverage` command should produce four files:
 - `example-measurements.txt`, the measurements and their respective counts computed by the quantum simulator, e.g.:
 
 ```
-measurements count
-0x0 10
+measurement,count
+0x0,10
 ```
 
 - `example-expectation-values.txt`, the expectation values computed by `save_expectation_value`, e.g.,
 
 ```
--4.930380657631324e-32 0.9999999999999998 2.7755575615628914e-17 2.7755575615628914e-17 2.7755575615628914e-17 0.9999999999999998 -6.763438352148367e-33 2.220446049250313e-16
+label,value
+cswap_2_value_1,-4.930380657631324e-32
+cswap_2_cx_7_value,0.9999999999999998
+cswap_2_cx_6_value,2.7755575615628914e-17
+cswap_2_cx_5_value,2.7755575615628914e-17
+cswap_2_cx_4_value,2.7755575615628914e-17
+cswap_2_cx_3_value,0.9999999999999998
+cswap_2_cx_2_value,-6.763438352148367e-33
+cswap_2_cx_1_value,2.220446049250313e-16
 ```
 
 - `example-probabilities.txt`, the expectation values computed by `save_probabilities`, e.g.,
 
 ```
-"[0.5 0.5]" "[1.00000000e+00 2.11415878e-31]" "[0.5 0.5]" "[0.5 0.5]" "[0.5 0.5]" "[0.5 0.5]" "[1.00000000e+00 1.60753511e-32]" "[0.5 0.5]"
+label,probability_outcome_a,probability_outcome_b
+cswap_2_probability_1,0.4999999999999999,0.4999999999999999
+cswap_2_cx_7_probability,0.9999999999999998,2.1141587767765856e-31
+cswap_2_cx_5_probability,0.4999999999999999,0.4999999999999999
+cswap_2_cx_6_probability,0.4999999999999999,0.4999999999999999
+cswap_2_cx_1_probability,0.5000000000000001,0.4999999999999999
+cswap_2_cx_4_probability,0.4999999999999999,0.4999999999999999
+cswap_2_cx_3_probability,0.9999999999999998,1.6075351100732953e-32
+cswap_2_cx_2_probability,0.4999999999999999,0.4999999999999999
 ```
 
 - `example-coverage.csv`, the condition, decision, path coverage of the quantum program, e.g.:
