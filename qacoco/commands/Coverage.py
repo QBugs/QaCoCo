@@ -399,7 +399,7 @@ class Coverage(Command):
         fd = open(output_file_path, 'w')
         fd.write("num_covered_conditions,num_conditions,condition_coverage,jain_cc_index,"
                  "num_covered_decisions,num_decisions,decision_coverage,jain_dc_index,"
-                 "num_covered_paths,num_paths,path_coverage, jain_pc_index\n")
+                 "num_covered_paths,num_paths,path_coverage,jain_pc_index\n")
         fd.write(f"{condition_coverage[0]},{condition_coverage[1]},{condition_coverage[2]},{jain_cc_index},"
                  f"{decision_coverage[0]},{decision_coverage[1]},{decision_coverage[2]},{jain_dc_index},"
                  f"{path_coverage[0]},{path_coverage[1]},{path_coverage[2]},{jain_pc_index}\n")
