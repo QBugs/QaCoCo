@@ -268,6 +268,7 @@ class Coverage(Command):
         self._log.debug("Executed paths probability numerator is %s", (numerator ** 2))
         self._log.debug("Executed paths probability denominator is %s", (2 ** total_cx_gates * denominator))
 
+        assert numerator == 1
         jain_pc_index = (numerator ** 2) / (2 ** total_cx_gates * denominator)
         assert 0.0 <= jain_pc_index <= 1.0
 
