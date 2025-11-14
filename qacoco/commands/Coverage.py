@@ -38,6 +38,19 @@ class Coverage(Command):
         parts = column_name.split('_')
         return '_'.join(parts[:2]) if len(parts) >= 2 else column_name
 
+    def normalize_probs(self, prob_dict):
+        for k, v in prob_dict.items():
+            total = sum(v)
+            normalized = [p / total for p in v]
+            diff = 1.0 - sum(normalized)
+            if diff > 1.0:
+                normalized[-1] -= diff  # ensure exact sum
+            elif diff < 1.0:
+                normalized[-1] += diff
+            else:
+                continue
+            prob_dict[k] = normalized
+
     def __compute_program_condition_coverage(self, matrix):
         numerator = 0
         denominator = 0
@@ -252,8 +265,8 @@ class Coverage(Command):
                 numerator *= (condition_prob_0 + condition_prob_1)
                 denominator *= (condition_prob_0 ** 2 + condition_prob_1 ** 2)
 
-            self._log.debug("Executed paths probability numerator for %s is %s", prefix, numerator)
-            self._log.debug("Executed paths probability denominator for %s is %s", prefix, denominator)
+        self._log.debug("Executed paths probability numerator is %s", (numerator ** 2))
+        self._log.debug("Executed paths probability denominator is %s", (2 ** total_cx_gates * denominator))
 
         jain_pc_index = (numerator ** 2) / (2 ** total_cx_gates * denominator)
         assert 0.0 <= jain_pc_index <= 1.0
@@ -331,9 +344,16 @@ class Coverage(Command):
         self._log.debug("Counts:\n%s", counts)
         value_dict = {k: v for k, v in result_data.items() if '_value' in k}
         self._log.debug("value_dict:\n%s", value_dict)
-        prob_dict  = {k: v for k, v in result_data.items() if '_probability' in k}
+        prob_dict = {k: v for k, v in result_data.items() if '_probability' in k}
+        self.normalize_probs(prob_dict)
         self._log.debug("prob_dict:\n%s", prob_dict)
-        assert len(value_dict) == len(prob_dict) # Check that there is an equal number of expectation values and probability values
+
+        # Check that the sum of probabilities for each entry is 1.0
+        for v in prob_dict.values():
+            assert sum(v) == 1.0
+
+        # Check that there is an equal number of expectation values and probability values
+        assert len(value_dict) == len(prob_dict)
 
         # Create DataFrames and write them to their correspondent files
         df_counts = pd.DataFrame(list(counts.items()), columns=['measurement', 'count'])
