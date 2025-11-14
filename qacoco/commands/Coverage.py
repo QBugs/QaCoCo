@@ -124,6 +124,9 @@ class Coverage(Command):
                 denominator += condition_prob_0 ** 2 + condition_prob_1 ** 2
 
         jain_cc_index = numerator ** 2 / (2 * len(probs_cx.columns) * denominator)
+        jain_cc_index = np.isclose(jain_cc_index, 1.0, rtol=1e-9, atol=1e-9)
+        if jain_cc_index:
+            jain_cc_index = 1.0
         assert 0.0 <= jain_cc_index <= 1.0
 
         return jain_cc_index
@@ -180,6 +183,9 @@ class Coverage(Command):
             denominator += decision_prob_0 ** 2 + decision_prob_1 ** 2
 
         jain_dc_index = numerator ** 2 / (2 * len(probs_no_cx.columns) * denominator)
+        is_jain_dc_index_one = np.isclose(jain_dc_index, 1.0, rtol=1e-9, atol=1e-9)
+        if is_jain_dc_index_one:
+            jain_dc_index = 1.0
         assert 0.0 <= jain_dc_index <= 1.0
 
         return jain_dc_index
@@ -268,6 +274,9 @@ class Coverage(Command):
 
         assert numerator == 1
         jain_pc_index = (numerator ** 2) / (2 ** total_cx_gates * denominator)
+        is_jain_pc_index_one = np.isclose(jain_pc_index, 1.0, rtol=1e-9, atol=1e-9)
+        if is_jain_pc_index_one:
+            jain_pc_index = 1.0
         assert 0.0 <= jain_pc_index <= 1.0
 
         return jain_pc_index
