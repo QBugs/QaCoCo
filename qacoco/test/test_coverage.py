@@ -78,3 +78,9 @@ def test_cswap_paper_coverage(monkeypatch):
 
 def test_ccx_ccx_coverage(monkeypatch):
     template(monkeypatch, 'example-instrumented-by-ccx-ccx.ser', 12, 24, 0.5, 4, 8, 0.5, 1, 4096, 0.000244)
+
+def test_ae_indep_qiskit_11_coverage(monkeypatch):
+    template(monkeypatch, 'ae_indep_qiskit_11.ser', 220, 220, 1, 130, 130, 1, 1298074214633706907132624082305024, 1298074214633706907132624082305024, 0.9999999999999951)
+
+def test_qftentangled_indep_qiskit_8_coverage(monkeypatch):
+    template(monkeypatch, 'qftentangled_indep_qiskit_8.ser', 126, 126, 1, 70, 70, 1, 9223372036854775808, 9223372036854775808, 0.9999999999999967)
