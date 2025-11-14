@@ -43,12 +43,8 @@ class Coverage(Command):
             total = sum(v)
             normalized = [p / total for p in v]
             diff = 1.0 - sum(normalized)
-            if diff > 1.0:
-                normalized[-1] -= diff  # ensure exact sum
-            elif diff < 1.0:
+            if diff > 0.0:
                 normalized[-1] += diff
-            else:
-                continue
             prob_dict[k] = normalized
 
     def __compute_program_condition_coverage(self, matrix):
