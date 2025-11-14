@@ -8,6 +8,7 @@ import random
 import os
 import pandas as pd
 import numpy as np
+from decimal import Decimal
 import qiskit.qasm2
 
 from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
@@ -16,6 +17,8 @@ from qiskit_aer import AerSimulator
 from .Command import *
 from ..constants import *
 from ..util import *
+
+sys.set_int_max_str_digits(0)
 
 class Coverage(Command):
 
@@ -241,7 +244,7 @@ class Coverage(Command):
 
     def __compute_jain_index_path_coverage(self, matrix):
         numerator = 1
-        denominator = 1
+        denominator = Decimal(1)
         total_cx_gates = 0
         # Get condition probabilities
         probs_cx = matrix[[c for c in matrix.columns if "_probability" in c and "cx" in c.split("_")[1:]]]
@@ -267,14 +270,14 @@ class Coverage(Command):
                 self._log.debug("Coverage probability of 1 state for %s is %s", cx_gate, condition_prob_1)
                 # Append data
                 numerator *= (condition_prob_0 + condition_prob_1)
-                denominator *= (condition_prob_0 ** 2 + condition_prob_1 ** 2)
+                denominator *= Decimal((condition_prob_0 ** 2 + condition_prob_1 ** 2))
 
         self._log.debug("Executed paths probability numerator is %s", (numerator ** 2))
-        self._log.debug("Executed paths probability denominator is %s", (2 ** total_cx_gates * denominator))
+        self._log.debug("Executed paths probability denominator is %s", (Decimal(2) ** total_cx_gates * denominator))
 
         assert numerator == 1
-        jain_pc_index = (numerator ** 2) / (2 ** total_cx_gates * denominator)
-        is_jain_pc_index_one = np.isclose(jain_pc_index, 1.0, rtol=1e-9, atol=1e-9)
+        jain_pc_index = (Decimal(numerator ** 2)) / (Decimal(2) ** total_cx_gates * denominator)
+        is_jain_pc_index_one = np.isclose(float(jain_pc_index), 1.0, rtol=1e-9, atol=1e-9)
         if is_jain_pc_index_one:
             jain_pc_index = 1.0
         assert 0.0 <= jain_pc_index <= 1.0
