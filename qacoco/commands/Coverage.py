@@ -40,12 +40,14 @@ class Coverage(Command):
 
     def normalize_probs(self, prob_dict):
         for k, v in prob_dict.items():
-            total = sum(v)
-            normalized = [p / total for p in v]
-            diff = 1.0 - sum(normalized)
-            if diff > 0.0:
-                normalized[-1] += diff
-            prob_dict[k] = normalized
+            while sum(v) != 1.0:
+                total = sum(v)
+                v_normalized = [p / total for p in v]
+                diff = 1.0 - sum(v_normalized)
+                v_normalized[-1] += diff
+                v = v_normalized
+            assert sum(v) == 1.0
+            prob_dict[k] = v
 
     def __compute_program_condition_coverage(self, matrix):
         numerator = 0
@@ -346,8 +348,9 @@ class Coverage(Command):
         self._log.debug("prob_dict:\n%s", prob_dict)
 
         # Check that the sum of probabilities for each entry is 1.0
-        for v in prob_dict.values():
-            assert sum(v) == 1.0
+        # for v in prob_dict.values():
+        #     print(v)
+        #     assert sum(v) == 1.0
 
         # Check that there is an equal number of expectation values and probability values
         assert len(value_dict) == len(prob_dict)
