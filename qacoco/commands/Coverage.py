@@ -124,8 +124,8 @@ class Coverage(Command):
                 denominator += condition_prob_0 ** 2 + condition_prob_1 ** 2
 
         jain_cc_index = numerator ** 2 / (2 * len(probs_cx.columns) * denominator)
-        jain_cc_index = np.isclose(jain_cc_index, 1.0, rtol=1e-9, atol=1e-9)
-        if jain_cc_index:
+        is_jain_cc_index_one = np.isclose(jain_cc_index, 1.0, rtol=1e-9, atol=1e-9)
+        if is_jain_cc_index_one:
             jain_cc_index = 1.0
         assert 0.0 <= jain_cc_index <= 1.0
 
