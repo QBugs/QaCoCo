@@ -69,6 +69,7 @@ class QuantumControlledGate:
             self._expectation_values[id] =  0.0
         else:
             self._expectation_values[id] = value
+        assert -1.0 <= self._expectation_values[id] <= +1.0
 
     def probability_values(self) -> dict[str, float]:
         return(self._probability_values)
