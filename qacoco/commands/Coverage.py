@@ -35,8 +35,8 @@ class Coverage(Command):
 
     """
     Computes the coverage of a given (1) an instrumented quantum program and
-    (2) its input state vector. It then writes to the provided output file the
-    computed metric value.
+    (2) its input state vector (if any). It then writes to the provided output
+    file the computed coverage values and their correspondent jain indexes.
     """
     def __call__(self, args: argparse.Namespace):
         self._log.debug("Executing %s", self.name)
