@@ -44,4 +44,33 @@ class Condition(ICoverage):
         return(numerator, denominator, cov)
 
     def jain_index(self, qp: QuantumProgram) -> float:
-        pass
+        cgates = qp.root().children()
+
+        numerator = 0
+        denominator = 0
+        number_of_cx_gates = 0
+
+        for _, cgate in cgates.items():
+            cxgates = cgate.children()
+            number_of_cx_gates += len(cxgates)
+
+            for _, cxgate in cxgates.items():
+                values = list(cxgate.probability_values().values())[0]
+
+                cx_ptrue  = values[0]
+                cx_pfalse = values[1]
+                numerator += (cx_ptrue + cx_pfalse)
+
+                denominator += ((cx_ptrue ** 2) + (cx_pfalse ** 2))
+
+        numerator = numerator ** 2
+        denominator *= 2 * number_of_cx_gates
+
+        self._log.debug("Values for Condition Coverage Jain index:")
+        self._log.debug(f"numerator: {numerator}")
+        self._log.debug(f"denominator: {denominator}")
+
+        jain = (numerator / denominator)
+        self._log.debug(f"jain: {jain}")
+        assert 0.0 <= jain <= 1.0
+        return(jain)
