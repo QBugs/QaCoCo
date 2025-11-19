@@ -162,7 +162,7 @@ class Coverage(Command):
         self._log.debug("Overall path coverage Jain's fairness index %s", jain_index_path_coverage)
 
         #
-        # Print out to the provided file, the computed coverage
+        # Print out to the provided file, the computed coverage values and jain indexes
         #
 
         fd = open(output_file_path, 'w')
