@@ -74,6 +74,8 @@ class QuantumControlledGate:
         return(self._probability_values)
 
     def add_probability_values(self, values, id: str = "1") -> None:
+        assert len(values) == 2
+
         p1 = values[0]
         if np.isclose(p1, +1.0):
             p1 = +1.0
