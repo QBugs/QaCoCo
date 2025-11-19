@@ -1,22 +1,17 @@
 """ Coverage command. """
 
-import pickle
 import sys
 import argparse
 import pathlib
+import pickle
 import random
-import os
 import pandas as pd
 import numpy as np
-from decimal import Decimal
-import qiskit.qasm2
 
 from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit_aer import AerSimulator
 
 from .Command import *
-from ..constants import *
-from ..util import *
 from ..model import *
 from ..coverage import *
 
@@ -96,24 +91,6 @@ class Coverage(Command):
         self._log.debug("Result: %s", result)
 
         result_data = result.data(0)
-        # ('counts', {'0x0': 10})
-        # ('cswap_2_cx_7_value', 0.9999999999999998)
-        # ('cswap_2_cx_6_value', 2.7755575615628914e-17)
-        # ('cswap_2_cx_5_value', 2.7755575615628914e-17)
-        # ('cswap_2_cx_4_value', 2.7755575615628914e-17)
-        # ('cswap_2_cx_3_value', 0.9999999999999998)
-        # ('cswap_2_cx_2_value', -6.763438352148367e-33)
-        # ('cswap_2_cx_1_value', 2.220446049250313e-16)
-        # ('cswap_2_value_1', -4.930380657631324e-32)
-        # ('cswap_2_probability_1', array([0.5, 0.5]))
-        # ('cswap_2_cx_7_probability', array([1.00000000e+00, 2.11415878e-31]))
-        # ('cswap_2_cx_5_probability', array([0.5, 0.5]))
-        # ('cswap_2_cx_6_probability', array([0.5, 0.5]))
-        # ('cswap_2_cx_1_probability', array([0.5, 0.5]))
-        # ('cswap_2_cx_4_probability', array([0.5, 0.5]))
-        # ('cswap_2_cx_3_probability', array([1.00000000e+00, 1.60753511e-32]))
-        # ('cswap_2_cx_2_probability', array([0.5, 0.5]))
-        # ...
         self._log.debug("result.data(0):\n%s", result_data)
 
         # Create a dataframe of counts and write them to their correspondent files
