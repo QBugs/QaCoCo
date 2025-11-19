@@ -126,13 +126,13 @@ class QuantumControlledGate:
         # ('cswap_2_cx_2_probability', array([0.5, 0.5]))
         # ...
 
-        re_root_cgate = re.compile('^([a-z]+_[0-9]+)_(?:value|probability)_([0-9]+)$')
-        re_root_cgate_expectation_value = re.compile('^[a-z]+_[0-9]+_value_[0-9]+$')
-        re_root_cgate_probability_value = re.compile('^[a-z]+_[0-9]+_probability_[0-9]+$')
+        re_root_cgate = re.compile('^(.*[0-9]+.*)_(?:value|probability)_([0-9]+)$')
+        re_root_cgate_expectation_value = re.compile('^.*[0-9]+.*_value_[0-9]+$')
+        re_root_cgate_probability_value = re.compile('^.*[0-9]+.*_probability_[0-9]+$')
 
-        re_child_cgate = re.compile('^([a-z]+_[0-9]+)_(cx_[0-9]+)_(?:value|probability)$')
-        re_child_cgate_expectation_value = re.compile('^[a-z]+_[0-9]+_cx_[0-9]+_value$')
-        re_child_cgate_probability_value = re.compile('^[a-z]+_[0-9]+_cx_[0-9]+_probability$')
+        re_child_cgate = re.compile('^(.*[0-9]+.*)_(cx_[0-9]+)_(?:value|probability)$')
+        re_child_cgate_expectation_value = re.compile('^.*[0-9]+.*_cx_[0-9]+_value$')
+        re_child_cgate_probability_value = re.compile('^.*[0-9]+.*_cx_[0-9]+_probability$')
 
         for item in items:
             clabel = item[0]
