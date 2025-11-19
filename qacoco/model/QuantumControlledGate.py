@@ -92,15 +92,20 @@ class QuantumControlledGate:
             p1 = +1.0
         elif np.isclose(p1, 0.0):
             p1 =  0.0
+        else:
+            p1 = round(p1, 12)
         p2 = values[1]
         if np.isclose(p2, +1.0):
             p2 = +1.0
         elif np.isclose(p2, 0.0):
             p2 =  0.0
+        else:
+            p2 = round(p2, 12)
 
         # Make sure `values` is normalized, i.e., sums up to 1.0
         arr = np.array([p1, p2])
         normalized = arr / arr.sum()
+        assert arr.sum() == 1.0
         self._probability_values[id] = normalized
 
     def children(self) -> dict[str, QuantumControlledGate]:
