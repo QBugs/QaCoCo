@@ -59,7 +59,7 @@ class QuantumControlledGate:
 
     def __eq__(self, other) -> boolean:
         if isinstance(other, QuantumControlledGate):
-            return(self._name == other._name)
+            return(self._name == other._name and self._expectation_values == other._expectation_values and self._probability_values == other._probability_values and self._children == other._children)
         return(False)
 
     def __lt__(self, other) -> boolean:
