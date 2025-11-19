@@ -48,7 +48,7 @@ class QuantumControlledGate:
     def __str__(self) -> str:
         # Root should not have a connector; print name alone
         lines = [self._name]
-        items = list(self._children.values())
+        items = sorted(list(self._children.values()))
         for i, child in enumerate(items):
             last = (i == len(items) - 1)
             lines.extend(child.__to_string__("", last))
@@ -56,6 +56,16 @@ class QuantumControlledGate:
 
     def __repr__(self) -> str:
         return(self._name)
+
+    def __eq__(self, other) -> boolean:
+        if isinstance(other, QuantumControlledGate):
+            return(self._name == other._name)
+        return(False)
+
+    def __lt__(self, other) -> boolean:
+        a = int(self._name.split('_')[1])
+        b = int(other._name.split('_')[1])
+        return(a < b)
 
     def expectation_values(self) -> dict[str, float]:
         return(self._expectation_values)
