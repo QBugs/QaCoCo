@@ -127,7 +127,7 @@ class Coverage(Command):
         qp: QuantumProgram = QuantumProgram()
         qp.build(result_data.items())
         self._log.debug(qp)
-        fd = open(output_expectation_values_file_path, 'w')
+        fd = open(output_expectation_values_file_path, 'w', encoding="utf-8")
         fd.write(f"{str(qp)}\n")
         fd.close()
 
