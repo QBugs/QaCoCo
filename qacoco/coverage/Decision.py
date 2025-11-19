@@ -27,6 +27,7 @@ class Decision(ICoverage):
                 g_false = 1
             numerator += (g_true + g_false)
 
+        self._log.debug("Values for Decision Coverage:")
         self._log.debug(f"numerator: {numerator}")
         self._log.debug(f"denominator: {denominator}")
 

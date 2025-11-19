@@ -35,6 +35,7 @@ class Condition(ICoverage):
                 numerator += (cx_true + cx_false)
 
         denominator *= 2
+        self._log.debug("Values for Condition Coverage:")
         self._log.debug(f"numerator: {numerator}")
         self._log.debug(f"denominator: {denominator}")
         cov = (numerator / denominator)
