@@ -35,8 +35,7 @@ class Coverage(Command):
         self.parser.add_argument('--seed', help='Seed used by the simulator', required=False, nargs='?', type=int, default=0)
         self.parser.add_argument('--output-file', '-o', action='store', help="Path to where the coverage value will be written", required=True, type=pathlib.Path)
         self.parser.add_argument('--output-measurements-file', action='store', help="Path to where the measurements and counts will be written", required=True, type=pathlib.Path)
-        self.parser.add_argument('--output-expectation-values-file', action='store', help="Path to where the expectation values computed by save_expectation_value will be written", required=True, type=pathlib.Path)
-        self.parser.add_argument('--output-probabilities-file', action='store', help="Path to where the probabilities values computed by save_probabilities will be written", required=True, type=pathlib.Path)
+        self.parser.add_argument('--output-expectation-values-file', action='store', help="Path to where the expectation values computed by save_expectation_value and save_probabilities will be written", required=True, type=pathlib.Path)
         self.parser.set_defaults(action=self)
 
     """
@@ -61,7 +60,6 @@ class Coverage(Command):
         output_file_path: str = args.output_file.as_posix()
         output_measurements_file_path: str = args.output_measurements_file.as_posix()
         output_expectation_values_file_path: str = args.output_expectation_values_file.as_posix()
-        output_probabilities_file_path: str = args.output_probabilities_file.as_posix()
 
         #
         # Environment
@@ -118,18 +116,60 @@ class Coverage(Command):
         # ...
         self._log.debug("result.data(0):\n%s", result_data)
 
+        # Create a dataframe of counts and write them to their correspondent files
+        counts = result_data['counts']
+        self._log.debug("Counts:\n%s", counts)
+        df_counts = pd.DataFrame(list(counts.items()), columns=['measurement', 'count'])
+        self._log.debug("Dataframe (counts):\n%s", df_counts)
+        df_counts.to_csv(output_measurements_file_path, sep=',', index=False, header=True)
+
         # Parse expectation values and probability values in a single data structure
         qp: QuantumProgram = QuantumProgram()
         qp.build(result_data.items())
-        print(qp)
+        self._log.debug(qp)
+        fd = open(output_expectation_values_file_path, 'w')
+        fd.write(f"{str(qp)}\n")
+        fd.close()
+
+        #
+        # Compute decision coverage and its jain index
+        #
 
         decision: Decision = Decision()
-        decision.coverage(qp)
+        decision_coverage = decision.coverage(qp)
+        self._log.debug("Overall decision coverage %s", decision_coverage)
+        jain_index_decision_coverage = decision.jain_index(qp)
+        self._log.debug("Overall decision coverage Jain's fairness index %s", jain_index_decision_coverage)
+
+        #
+        # Compute condition coverage and its jain index
+        #
 
         condition: Condition = Condition()
-        condition.coverage(qp)
+        condition_coverage = condition.coverage(qp)
+        self._log.debug("Overall condition coverage %s", condition_coverage)
+        jain_index_condition_coverage = condition.jain_index(qp)
+        self._log.debug("Overall condition coverage Jain's fairness index %s", jain_index_condition_coverage)
+
+        #
+        # Compute path coverage and its jain index
+        #
 
         path: Path = Path()
-        path.coverage(qp)
+        path_coverage = path.coverage(qp)
+        self._log.debug("Overall path coverage %s", path_coverage)
+        jain_index_path_coverage = path.jain_index(qp)
+        self._log.debug("Overall path coverage Jain's fairness index %s", jain_index_path_coverage)
 
-# EOF
+        #
+        # Print out to the provided file, the computed coverage
+        #
+
+        fd = open(output_file_path, 'w')
+        fd.write("num_covered_conditions,num_conditions,condition_coverage,jain_index_condition_coverage,"
+                 "num_covered_decisions,num_decisions,decision_coverage,jain_index_decision_coverage,"
+                 "num_covered_paths,num_paths,path_coverage,jain_index_path_coverage\n")
+        fd.write(f"{condition_coverage[0]},{condition_coverage[1]},{condition_coverage[2]},{jain_index_condition_coverage},"
+                 f"{decision_coverage[0]},{decision_coverage[1]},{decision_coverage[2]},{jain_index_decision_coverage},"
+                 f"{path_coverage[0]},{path_coverage[1]},{path_coverage[2]},{jain_index_path_coverage}\n")
+        fd.close()
