@@ -143,6 +143,9 @@ class QuantumControlledGate:
             clabel = item[0]
             cdata  = item[1]
 
+            if clabel == 'counts':
+                continue
+
             if bool(re_root_cgate.match(clabel)) == True:
                 # Find quantum controlled gate, if any
                 cname: str = re_root_cgate.match(clabel).groups()[0]
@@ -169,3 +172,6 @@ class QuantumControlledGate:
                     child_cgate.add_expectation_value(cdata)
                 elif bool(re_child_cgate_probability_value.match(clabel)) == True:
                     child_cgate.add_probability_values(cdata)
+
+            else:
+                raise Exception(f"'{clabel}' does not match any expected label")
