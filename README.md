@@ -128,7 +128,7 @@ options:
 
 ```
 usage: qacoco coverage [-h] --input-file INPUT_FILE [--input-data-file INPUT_DATA_FILE] [--num-shots [NUM_SHOTS]] [--seed [SEED]] --output-file OUTPUT_FILE
-                       --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-expectation-values-file OUTPUT_EXPECTATION_VALUES_FILE --output-probabilities-file OUTPUT_PROBABILITIES_FILE
+                       --output-measurements-file OUTPUT_MEASUREMENTS_FILE --output-expectation-values-file OUTPUT_EXPECTATION_VALUES_FILE
 
 options:
   -h, --help            show this help message and exit
@@ -145,9 +145,7 @@ options:
   --output-measurements-file OUTPUT_MEASUREMENTS_FILE
                         Path to where the measurements and counts will be written
   --output-expectation-values-file OUTPUT_EXPECTATION_VALUES_FILE
-                        Path to where the expectation values computed by save_expectation_value will be written
-  --output-probabilities-file OUTPUT_PROBABILITIES_FILE
-                        Path to where the probabilities values computed by save_probabilities will be written
+                        Path to where the expectation values computed by save_expectation_value and save_probabilities will be written
 ```
 
 ## Usage example
@@ -282,7 +280,6 @@ qacoco coverage \
   --output-file example-coverage.csv \
   --output-measurements-file example-measurements.txt \
   --output-expectation-values-file example-expectation-values.txt \
-  --output-probabilities-file example-probabilities.txt
 ```
 
 The `coverage` command should produce four files:
@@ -294,32 +291,18 @@ measurement,count
 0x0,10
 ```
 
-- `example-expectation-values.txt`, the expectation values computed by `save_expectation_value`, e.g.,
+- `example-expectation-values.txt`, the expectation values computed by `save_expectation_value` and `save_probabilities`, e.g.,
 
 ```
-label,value
-cswap_2_value_1,-4.930380657631324e-32
-cswap_2_cx_7_value,0.9999999999999998
-cswap_2_cx_6_value,2.7755575615628914e-17
-cswap_2_cx_5_value,2.7755575615628914e-17
-cswap_2_cx_4_value,2.7755575615628914e-17
-cswap_2_cx_3_value,0.9999999999999998
-cswap_2_cx_2_value,-6.763438352148367e-33
-cswap_2_cx_1_value,2.220446049250313e-16
-```
-
-- `example-probabilities.txt`, the expectation values computed by `save_probabilities`, e.g.,
-
-```
-label,probability_outcome_a,probability_outcome_b
-cswap_2_probability_1,0.4999999999999999,0.4999999999999999
-cswap_2_cx_7_probability,0.9999999999999998,2.1141587767765856e-31
-cswap_2_cx_5_probability,0.4999999999999999,0.4999999999999999
-cswap_2_cx_6_probability,0.4999999999999999,0.4999999999999999
-cswap_2_cx_1_probability,0.5000000000000001,0.4999999999999999
-cswap_2_cx_4_probability,0.4999999999999999,0.4999999999999999
-cswap_2_cx_3_probability,0.9999999999999998,1.6075351100732953e-32
-cswap_2_cx_2_probability,0.4999999999999999,0.4999999999999999
+root
+└─ cswap_2 :: {'1': 0.0} :: {'1': array([0.5, 0.5])}
+   ├─ cx_7 :: {'1': 1.0} :: {'1': array([1., 0.])}
+   ├─ cx_6 :: {'1': 0.0} :: {'1': array([0.5, 0.5])}
+   ├─ cx_5 :: {'1': 0.0} :: {'1': array([0.5, 0.5])}
+   ├─ cx_4 :: {'1': 0.0} :: {'1': array([0.5, 0.5])}
+   ├─ cx_3 :: {'1': 1.0} :: {'1': array([1., 0.])}
+   ├─ cx_2 :: {'1': 0.0} :: {'1': array([0.5, 0.5])}
+   └─ cx_1 :: {'1': 0.0} :: {'1': array([0.5, 0.5])}
 ```
 
 - `example-coverage.csv`, the condition, decision, path coverage of the quantum program, e.g.:

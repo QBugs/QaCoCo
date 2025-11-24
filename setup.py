@@ -30,7 +30,7 @@ setup(
     author_email='dani.fortuna97@gmail.com',
     url='https://github.com/QBugs/QaCoCo',
     download_url='https://github.com/QBugs/QaCoCo',
-    packages=['qacoco', 'qacoco.commands'],
+    packages=['qacoco', 'qacoco.commands', 'qacoco.model', 'qacoco.coverage'],
     entry_points={
         "console_scripts": ['qacoco = qacoco.cli:main']
     },

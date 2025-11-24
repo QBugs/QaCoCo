@@ -2,7 +2,7 @@ name: Python Tests
 
 on:
   push:
-    branches: [ master, save_expectation_value_instrumentation ]
+    branches: [ master, refactor-coverage ]
   pull_request:
     branches: [ master ]
 
