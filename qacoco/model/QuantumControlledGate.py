@@ -87,25 +87,16 @@ class QuantumControlledGate:
     def add_probability_values(self, values, id: str = "1") -> None:
         assert len(values) == 2
 
+        # Get probability values
         p1 = values[0]
-        if np.isclose(p1, +1.0):
-            p1 = +1.0
-        elif np.isclose(p1, 0.0):
-            p1 =  0.0
-        else:
-            p1 = round(p1, 6)
         p2 = values[1]
-        if np.isclose(p2, +1.0):
-            p2 = +1.0
-        elif np.isclose(p2, 0.0):
-            p2 =  0.0
-        else:
-            p2 = round(p2, 6)
 
-        # Make sure `values` is normalized, i.e., sums up to 1.0
-        arr = np.array([p1, p2])
-        normalized = arr / arr.sum()
-        assert arr.sum() == 1.0
+        # Normalized probability values, i.e., sum up to 1.0
+        p1 = p1 / (p1 + p2)
+        normalized = [p1, abs(1.0 - p1)]
+        assert normalized[0] + normalized[1] == 1.0 # Runtime sanity check
+
+        # Set probability values
         self._probability_values[id] = normalized
 
     def children(self) -> dict[str, QuantumControlledGate]:
