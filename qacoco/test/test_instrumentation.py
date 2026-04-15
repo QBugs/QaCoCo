@@ -12,7 +12,7 @@ TEST_SCRIPT_DIR: str = pathlib.Path(__file__).parent.resolve()
 
 gates_instrumentable = Instrument()._gates_instrumentable
 
-def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
+def aux(gate: GateInstrumentation, input: str, expected_output: str, optimization_level: int = 0) -> None:
     # Create temporary file
     tmp_file_path = tempfile.NamedTemporaryFile().name
 
@@ -22,7 +22,7 @@ def aux(gate: GateInstrumentation, input: str, expected_output: str) -> None:
                   custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
 
         # Instrument it
-        qc = gate.apply(qc)
+        qc = gate.apply(qc, optimization_level)
 
         # Write to tmp file the instrumented circuit
         with open(tmp_file_path, 'wb') as fd:
@@ -75,6 +75,9 @@ def test_rccx_instrumentation():
 def test_cswap_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-cswap.qasm', 'example-instrumented-by-cswap.ser')
 
+def test_cswap_paper_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-cswap-paper.qasm', 'example-instrumented-by-cswap-paper.ser', 3)
+
 def test_cu_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'example-to-be-instrumented-by-cu.qasm', 'example-instrumented-by-cu.ser')
 
@@ -110,3 +113,51 @@ def test_c3sx_instrumentation():
 
 def test_ghz_indep_qiskit_2_instrumentation():
     aux(GateInstrumentation(gates_instrumentable), 'ghz_indep_qiskit_2.qasm', 'ghz_indep_qiskit_2.ser')
+
+def test_ae_indep_qiskit_11_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'ae_indep_qiskit_11.qasm', 'ae_indep_qiskit_11.ser')
+
+def test_qftentangled_indep_qiskit_8_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'qftentangled_indep_qiskit_8.qasm', 'qftentangled_indep_qiskit_8.ser')
+
+def test_random_indep_qiskit_4_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'random_indep_qiskit_4.qasm', 'random_indep_qiskit_4.ser')
+
+def test_vqe_indep_qiskit_5_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'vqe_indep_qiskit_5.qasm', 'vqe_indep_qiskit_5.ser')
+
+def test_vqe_indep_qiskit_7_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'vqe_indep_qiskit_7.qasm', 'vqe_indep_qiskit_7.ser')
+
+def test_vqe_indep_qiskit_14_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'vqe_indep_qiskit_14.qasm', 'vqe_indep_qiskit_14.ser')
+
+def test_vqe_indep_qiskit_10_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'vqe_indep_qiskit_10.qasm', 'vqe_indep_qiskit_10.ser')
+
+def test_grover_v_chain_indep_qiskit_7_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-v-chain_indep_qiskit_7.qasm', 'grover-v-chain_indep_qiskit_7.ser')
+
+def test_grover_v_chain_indep_qiskit_9_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-v-chain_indep_qiskit_9.qasm', 'grover-v-chain_indep_qiskit_9.ser')
+
+def test_grover_v_chain_indep_qiskit_11_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-v-chain_indep_qiskit_11.qasm', 'grover-v-chain_indep_qiskit_11.ser')
+
+def test_grover_v_chain_indep_qiskit_13_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-v-chain_indep_qiskit_13.qasm', 'grover-v-chain_indep_qiskit_13.ser')
+
+def test_grover_v_chain_indep_qiskit_15_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-v-chain_indep_qiskit_15.qasm', 'grover-v-chain_indep_qiskit_15.ser')
+
+def test_test_grover_v_chain_indep_qiskit_17_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-v-chain_indep_qiskit_17.qasm', 'grover-v-chain_indep_qiskit_17.ser')
+
+def test_grover_noancilla_indep_qiskit_6_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-noancilla_indep_qiskit_6.qasm', 'grover-noancilla_indep_qiskit_6.ser')
+
+def test_grover_noancilla_indep_qiskit_9_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'grover-noancilla_indep_qiskit_9.qasm', 'grover-noancilla_indep_qiskit_9.ser')
+
+def test_qwalk_noancilla_indep_qiskit_7_instrumentation():
+    aux(GateInstrumentation(gates_instrumentable), 'qwalk-noancilla_indep_qiskit_7.qasm', 'qwalk-noancilla_indep_qiskit_7.ser')
