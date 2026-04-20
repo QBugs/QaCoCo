@@ -11,6 +11,7 @@ from natsort import natsorted
 
 from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
 from qiskit_aer import AerSimulator
+from qiskit import transpile
 
 from .Command import *
 from ..model import *
@@ -99,6 +100,7 @@ class Coverage(Command):
             for input_data_file_path in natsorted(pathlib.Path(inputs_data_dir_path).glob("*.qasm"), key=lambda f: f.name):
                 # Load input data
                 input_data_qc = load(filename=input_data_file_path, custom_instructions=LEGACY_CUSTOM_INSTRUCTIONS)
+                input_data_qc = transpile(input_data_qc, simulator, seed_transpiler=seed, optimization_level=0)
                 # Remove measures at the end of the circuit, if any
                 input_data_qc.remove_final_measurements()
                 self._log.debug("Input data:\n%s", lambda: input_data_qc.draw())
