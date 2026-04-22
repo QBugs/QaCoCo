@@ -29,9 +29,10 @@ class GateInstrumentation:
 
     """
     :param qc: QuantumCircuit object to apply the instrumentation.
+    :param optimization_level: Optimization level [0,3] to control the circuit optimization (0 by default)
     :return: A QuantumCircuit representing the instrumented circuit.
     """
-    def apply(self, qc: QuantumCircuit) -> QuantumCircuit:
+    def apply(self, qc: QuantumCircuit, optimization_level: int = 0) -> QuantumCircuit:
         # Create an empty quantum circuit to hold the instrumented circuit
         instrumented_qc = qc.copy_empty_like()
 
@@ -67,7 +68,7 @@ class GateInstrumentation:
 
             # Transpile the controlled gate to QE hardware primitives, i.e., 'u1', 'u2', 'u3', 'cx', 'id'
             # https://github.com/Qiskit/qiskit/blob/main/qiskit/qasm/libs/qelib1.inc#L4-L17
-            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=0)
+            tmp_transpiled_qc = transpile(tmp_transpiled_qc, basis_gates=['u1', 'u2', 'u3', 'cx', 'id'], seed_transpiler=0, optimization_level=optimization_level)
 
             transpiled_cx_index = 1
             # Iterate over the transpiled circuit
