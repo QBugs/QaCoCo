@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import pickle
+import numpy as np
 
 from qiskit import QuantumCircuit, transpile
 from qiskit.qasm2 import load, LEGACY_CUSTOM_INSTRUCTIONS
@@ -79,8 +80,17 @@ def template(original_program_path: str, instrumented_program_path: str, input_d
     sorted_counts_orig = dict(sorted(counts_orig.items()))
     sorted_counts_instr = dict(sorted(counts_instr.items()))
 
-    # Original's counts should be equal to Instrumented's counts
-    assert sorted_counts_orig == sorted_counts_instr
+    # Original's measurements should be equal to Instrumented's measurements
+    assert sorted_counts_orig.keys() == sorted_counts_instr.keys()
+
+    # Original's counts should be equal to Instrumented's counts or at least equivalent,
+    # in case transpilation might have change the order of gates (see the discussion
+    # [here](https://github.com/Qiskit/qiskit/issues/15327))
+    for key in sorted_counts_orig.keys():
+        p_orig = sorted_counts_orig[key] / SHOTS
+        p_intr = sorted_counts_instr[key] / SHOTS
+        print(f"{key}: {p_orig} vs {p_intr}")
+        assert np.isclose(p_orig, p_intr, atol=1e-02) == True
 
 def test_original_vs_instrumented_output_ccx():
     template('example-to-be-instrumented-by-ccx.qasm', 'example-instrumented-by-ccx.ser')
