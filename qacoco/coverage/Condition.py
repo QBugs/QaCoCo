@@ -1,5 +1,7 @@
 """ Condition coverage class. """
 
+import numpy as np
+
 from .ICoverage import *
 from ..model import *
 
@@ -71,6 +73,7 @@ class Condition(ICoverage):
         self._log.debug(f"denominator: {denominator}")
 
         jain = (numerator / denominator)
+        jain = 1.0 if np.isclose(jain, +1.0) else jain
         self._log.debug(f"jain: {jain}")
         assert 0.0 <= jain <= 1.0
         return(jain)
